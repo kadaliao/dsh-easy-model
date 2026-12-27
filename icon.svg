@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Local Studio">
+  <rect x="3" y="3" width="58" height="58" rx="15" fill="#0f7a5f"/>
+  <g fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="15" y="19" width="34" height="26" rx="5"/>
+    <path d="M22 13v6M32 13v6M42 13v6M22 45v6M32 45v6M42 45v6"/>
+  </g>
+  <path d="M28.5 26.2v11.6L38.4 32z" fill="#ffd166"/>
+</svg>

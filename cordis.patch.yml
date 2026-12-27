@@ -1,0 +1,8 @@
+- insert:
+    - id: easy-model
+      name: '@kadaliao/dsh-easy-model'
+      config:
+        # Where models are downloaded from first: modelscope or huggingface. The panel can change it.
+        source: modelscope
+        # A folder for the models, such as one on an external disk. Empty: easy-model/models under the DSH home.
+        modelDir: ''

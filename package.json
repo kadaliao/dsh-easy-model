@@ -1,0 +1,28 @@
+{
+  "name": "@kadaliao/dsh-easy-model",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Make pictures and video clips on your own Mac: one click installs the engine and an open model, then a studio panel and two tools for the conversation model draw, edit and animate offline.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "client.js", "lib/*.mjs", "cordis.patch.yml", "locale/*.json", "icon.svg", "README.md", "README.en.md"],
+  "scripts": { "test": "node --test --test-timeout=20000 test/*.test.mjs" },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": ["@deepseek-ai/dsh-client-ui-conversation", "@deepseek-ai/dsh-client-locale", "@deepseek-ai/dsh-client-ui-layout"]
+    }
+  },
+  "peerDependencies": { "@deepseek-ai/dsh-tools": ">=0.2.0 <0.4.0" },
+  "repository": { "type": "git", "url": "git+https://github.com/kadaliao/dsh-easy-model.git" },
+  "homepage": "https://github.com/kadaliao/dsh-easy-model#readme",
+  "bugs": "https://github.com/kadaliao/dsh-easy-model/issues",
+  "license": "MIT",
+  "keywords": ["dsh", "deepseek-harness", "dsh-plugin", "local", "offline", "image-generation", "video-generation", "stable-diffusion.cpp", "flux", "wan", "z-image", "apple-silicon"]
+}
