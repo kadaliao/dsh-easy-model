@@ -53,6 +53,7 @@ On an M1 Max with 32 GB, loading the model included:
 | Wan2.2 from words, 832×480, 1.4 s | 68 s | 8.9 GB |
 | Wan2.2 from a first frame, 544×544, 1.4 s | 40 s | 9 GB |
 | Wan2.2 from words, 832×480, 5 s | 196 s | 8.9 GB |
+| Wan2.2 from a first frame, 1088×832, 2 s | 203 s | 8.8 GB |
 
 Once you have made one, the button estimates the next from how long the last took on your Mac.
 
