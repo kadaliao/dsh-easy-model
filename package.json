@@ -1,6 +1,6 @@
 {
   "name": "@kadaliao/dsh-easy-model",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Make pictures and video clips on your own Mac: one click installs the engine and an open model, then a studio panel and two tools for the conversation model draw, edit and animate offline.",
   "exports": {

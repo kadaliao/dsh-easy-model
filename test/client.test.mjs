@@ -41,6 +41,7 @@ test('both languages have every word the panel uses', () => {
   const { en, zh } = client.dictionary;
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort());
   for (const [, key] of own.matchAll(/\bt\('(\w+)'/g)) assert.ok(en[key], key);
+  for (const key of ['good', 'slow', 'no'].flatMap((v) => [`fit_${v}`, `tally_${v}`]).concat('sample_image', 'sample_video')) assert.ok(en[key], key);
   for (const [, id, key] of own.matchAll(/'([\w-]+)': '(about\w+)'/g)) assert.ok(MODELS.some((m) => m.id === id) && en[key], id);
   assert.equal([...own.matchAll(/'([\w-]+)': '(about\w+)'/g)].length, MODELS.length);
   for (const key of Object.keys(en)) assert.deepEqual([...en[key].matchAll(/\{\w+\}/g)].flat().sort(), [...zh[key].matchAll(/\{\w+\}/g)].flat().sort(), key);

@@ -35,6 +35,7 @@ test('the state names the machine and every model, and nothing is offered before
   const state = await (await fetch(`${base}${BASE}/state`)).json();
   assert.ok(state.machine.memory > 0);
   assert.deepEqual(state.models.map((m) => [m.kind, m.ready, m.here]), [['image', false, 0], ['image', false, 0], ['video', false, 0]]);
+  assert.ok(state.models.every((m) => ['good', 'slow', 'no'].includes(m.fit.verdict) && typeof m.pick === 'boolean'));
   assert.deepEqual(state.items, []);
   assert.equal(registered.length, 0);
 });

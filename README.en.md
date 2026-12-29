@@ -12,7 +12,7 @@ Draw, edit and animate on your own Mac. One click installs the engine and an ope
 ## What it needs
 
 - A Mac with Apple silicon on **macOS 26 or later** (the engine's official build goes no lower).
-- 16 GB of memory or more for pictures, 24 GB or more for video.
+- 16 GB of memory or more for pictures, 24 GB or more for video; 8 GB is not enough. The **Models** page looks at your chip, memory and disk and marks each model *Recommended*, *Runs well*, *Runs, slowly* or *Too much for this Mac*.
 - 5 to 8 GB of disk per model, about 17 GB for all three.
 
 ## Install
@@ -43,19 +43,19 @@ The two picture models share a text encoder, so the second one is 2.5 GB smaller
 
 ### Measured
 
-On an M1 Max with 32 GB, loading the model included:
+On an M1 Max (32 GPU cores) with 32 GB, otherwise idle, loading the model included unless noted. Other heavy work at the same time slows it down a lot; we have seen it take twice as long:
 
 | Task | Time | Engine memory |
 | --- | --- | --- |
-| FLUX.2 Klein, 1024×1024 | 49 s | 5.5 GB |
-| FLUX.2 Klein edit, 768×768 | 47 s | 5.6 GB |
-| Z-Image Turbo, 1024×1024 | 97 s | 6.9 GB |
-| Wan2.2 from words, 832×480, 1.4 s | 68 s | 8.9 GB |
-| Wan2.2 from a first frame, 544×544, 1.4 s | 40 s | 9 GB |
-| Wan2.2 from words, 832×480, 5 s | 196 s | 8.9 GB |
-| Wan2.2 from a first frame, 1088×832, 2 s | 203 s | 8.8 GB |
+| FLUX.2 Klein, 1024×1024 | 43 s | 5.4 GB |
+| FLUX.2 Klein, 768×768 | 21 s | 5.8 GB |
+| FLUX.2 Klein edit of one picture, 1024×1024 | 77 s (model already loaded) | 5.2 GB |
+| Z-Image Turbo, 1024×1024 | 107 s | 6.7 GB |
+| Wan2.2 from a first frame, 832×480, 2 s | 69 s | 9 GB |
+| Wan2.2 from a first frame, 832×480, 5 s | 178 s | 9 GB |
+| Wan2.2 from a first frame, 1088×832, 2 s | 186 s | 8.7 GB |
 
-Once you have made one, the button estimates the next from how long the last took on your Mac.
+For a model you have not used yet, the panel estimates the time from the chip and its GPU cores, scaled by [llama.cpp's table of Apple silicon](https://github.com/ggml-org/llama.cpp/discussions/4167); for M5 and later it gives an upper bound only. After the first run it goes by your Mac's own speed.
 
 ## How it works
 
@@ -70,6 +70,7 @@ Everything is in `~/.dsh/easy-model`: `models`, `files` (what you made), `refs` 
 ## Limits
 
 - Clips are silent and at most 5 seconds. This is a small 5B model: movement does not always follow the words, and clips made from words alone can grow odd extras. Drawing a picture you like first and then setting it moving works much better.
+- Describe edits in English: asked to turn a cat into a Border Collie, the model only changed the fur when told in Chinese and drew the dog when told in English. In a conversation, the chat model is told to write edits in English.
 - Cancelling takes effect when the engine finishes the step in hand, about 40 seconds for a 5 second clip.
 - Clips are WebM, which QuickTime does not open; a browser or IINA does.
 - Quitting Harness stops the job in hand.

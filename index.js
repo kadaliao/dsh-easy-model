@@ -14,6 +14,7 @@ import { extname, isAbsolute, join, resolve } from 'node:path';
 import { MODELS, modelOf } from './lib/catalog.mjs';
 import { freeBytes } from './lib/download.mjs';
 import { createEngine } from './lib/engine.mjs';
+import { fitOf, picksOf } from './lib/fit.mjs';
 import { inspect } from './lib/hardware.mjs';
 import { createInstaller } from './lib/installer.mjs';
 import { RATIOS, SECONDS, createStudio, isLive } from './lib/studio.mjs';
@@ -185,12 +186,12 @@ export function buildTools(ctx, studio) {
     image: defineTool({
       name: IMAGE_TOOL,
       description:
-        'Draw or edit a picture on this Mac with a locally installed model: free, private, works offline, about a minute each. Use it when the user asks for a picture and wants it local, free or offline, or when no other image tool is available. ' +
-        'Describe subject, style, composition and light in full; Chinese and English both work, and short text to appear in the picture goes in quotes. To edit or combine pictures, list them in `images` and say what to change and what to keep.',
+        'Draw or edit a picture on this Mac with a locally installed model: free, private, works offline, a minute to a few minutes each depending on the Mac. Use it when the user asks for a picture and wants it local, free or offline, or when no other image tool is available. ' +
+        'Describe subject, style, composition and light in full; Chinese and English both work, and short text to appear in the picture goes in quotes. To edit or combine pictures, list them in `images` and say in English what to change and what to keep: edits follow English much more closely than Chinese.',
       parameters: {
         prompt: { type: 'string', required: true, description: 'What to draw, or how to change the pictures in `images`.' },
         ratio: RATIO,
-        count: { type: 'integer', description: 'How many, 1 to 4, each about a minute. Leave out for one.' },
+        count: { type: 'integer', description: 'How many, 1 to 4, one after another. Leave out for one.' },
         images: { type: 'array', items: { type: 'string' }, description: 'Up to 4 pictures to edit or draw from: an id this tool returned, an attachment id (`sha256:…`), or a file path.' },
         seed: { type: 'integer', description: 'Repeat an earlier picture\'s seed to keep its composition while changing the prompt.' },
       },
@@ -275,6 +276,10 @@ export function apply(ctx, config = {}) {
     } catch {
       // Shown as unknown.
     }
+    const items = studio.list();
+    const sizes = Object.fromEntries(MODELS.map((m) => [m.id, installer.measure(m)]));
+    const fits = Object.fromEntries(MODELS.map((m) => [m.id, fitOf(m, machine, { left: sizes[m.id].total - sizes[m.id].here, free, items })]));
+    const picks = picksOf(fits);
     return {
       machine,
       free,
@@ -289,13 +294,13 @@ export function apply(ctx, config = {}) {
         steps: m.steps,
         fixedSteps: Boolean(m.sigmas),
         maxRefs: m.kind === 'video' ? 1 : m.maxRefs,
-        fits: !machine || machine.memory >= m.minMemory,
-        minMemory: m.minMemory,
+        fit: fits[m.id],
+        pick: picks.includes(m.id),
         ready: studio.ready(m),
-        ...installer.measure(m),
+        ...sizes[m.id],
         install: installer.stateOf(m.id),
       })),
-      items: studio.list(),
+      items,
     };
   }
 

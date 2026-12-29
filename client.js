@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'easy-model';
     // This client half's version; test/updates.test.mjs keeps it equal to package.json.
-    const VERSION = '0.1.0';
+    const VERSION = '0.2.0';
     let About = null;
     const PANEL_ID = 'easy-model';
     const BASE = '/__dsh_easy_model';
@@ -84,6 +84,11 @@ window.__ModuleLoader__.load({
 .em-empty{height:100%;min-height:260px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;color:${C.faint}}
 .em-empty b{color:${C.primary};font-size:15px;font-weight:600}
 .em-model{border:1px solid ${C.border};border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;flex-direction:column;gap:9px}
+.em-fit{font-size:11.5px;border-radius:5px;padding:1px 7px;border:1px solid ${C.border};color:${C.muted};white-space:nowrap}
+.em-fit.is-good{border-color:transparent;background:rgba(22,140,90,.14);color:var(--dsw-alias-state-success-primary, #16a06a)}
+.em-fit.is-no{border-color:transparent;background:rgba(242,90,90,.13);color:${C.error}}
+.em-mac{display:flex;flex-direction:column;gap:2px;margin-bottom:18px;color:${C.muted}}
+.em-mac b{color:${C.primary};font-size:15px}
 .em-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .em-row>.em-grow{flex:1;min-width:140px}
 .em-view{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.86);display:grid;grid-template-columns:minmax(0,1fr) 300px;color:#fff}
@@ -107,7 +112,7 @@ window.__ModuleLoader__.load({
         refsImage: 'Pictures to edit or draw from', refVideo: 'First frame (optional)', addPicture: 'Add a picture', removePicture: 'Remove this picture',
         ratio: 'Shape', ratioRef: 'Shape: close to the first frame works best', size: 'Size', small: 'Small, fast', standard: 'Standard', large: 'Large, slow', count: 'How many', seconds: 'Length', sec: '{n} s',
         model: 'Model', more: 'Seed and steps', less: 'Hide seed and steps', seed: 'Seed (empty for random)', steps: 'Steps',
-        make: 'Make it', makeAbout: 'Make it, about {time}', min: '{n} min', secs: '{n} s',
+        make: 'Make it', makeAbout: 'Make it, {about}', about: 'about {time}', estimate: 'an estimated {time}', atMost: '{time} at most', min: '{n} min', secs: '{n} s',
         needModel: 'Install a model to start. It then works offline, with nothing sent anywhere.',
         emptyTitle: 'Nothing made yet', empty: 'Describe something on the left. What you make shows up here.',
         queued: 'Waiting', stopping: 'Stopping after this step', starting: 'Starting the engine', loading: 'Loading the model', conditioning: 'Reading your words', sampling: 'Drawing, step {a} of {b}', decoding: 'Finishing', cancel: 'Cancel',
@@ -115,8 +120,11 @@ window.__ModuleLoader__.load({
         animate: 'Set it moving', edit: 'Edit this picture', reuse: 'Use these words and settings', download: 'Download', reveal: 'Show in Finder', remove: 'Delete', removeSure: 'Click again to delete', close: 'Close',
         took: 'took {time}', seedIs: 'seed {n}', install: 'Install ({size})', resume: 'Continue ({size} left)', uninstall: 'Uninstall', uninstallSure: 'Click again to uninstall', installed: 'Installed', waiting: 'Waiting for the download before it',
         fetching: '{here} of {total}', left: '{time} left', verify: 'Checking the file', retry: 'Try again', source: 'Download from', modelscope: 'ModelScope', huggingface: 'Hugging Face',
-        sourceNote: 'If one fails, the other is tried. Every file is checked against its known checksum.', tight: 'Needs {n} GB of memory to run well; this Mac has less.',
-        free: '{n} GB free on disk', memory: '{n} GB memory', aboutKlein: 'Draws and edits, in four steps. The one to start with.', aboutZ: 'More photographic, better at Chinese text in the picture. About twice as slow, and draws from words only.', aboutWan: 'Clips of one to five seconds from words or a first frame. No sound.',
+        sourceNote: 'If one fails, the other is tried. Every file is checked against its known checksum.', installSure: 'Click again to install anyway',
+        fitPick: 'Recommended', fit_good: 'Runs well', fit_slow: 'Runs, slowly', fit_no: 'Too much for this Mac', sample_image: 'A 1024×1024 picture: {about}', sample_video: 'A 2 second clip at 832×480: {about}', needs: 'uses up to {n} GB of memory',
+        whyMemory: 'It needs {n} GB for itself, and macOS and your apps need several more.', whyTight: 'It nearly fills this Mac\'s memory. Close other large apps while it works.', whyDisk: 'Free up another {size} on the disk first.',
+        cores: '{n} GPU cores', tally_good: '{n} of the models run well here', tally_slow: '{n} would be slow', tally_no: '{n} are too much for it', comma: ', ',
+        free: '{n} GB free on disk', memory: '{n} GB memory', aboutKlein: 'Draws and edits, in four steps.', aboutZ: 'More photographic, better at Chinese text in the picture. Draws from words only.', aboutWan: 'Clips of one to five seconds from words or a first frame. No sound.',
         platform: 'Local Studio runs on Macs with Apple silicon.', chip: 'Local Studio needs a Mac with Apple silicon.', macos: 'Local Studio needs macOS 26 or later.', disk: 'Not enough disk space', offline: 'Cannot reach Harness', license: 'License', gone: 'This one was deleted.',
         dropType: 'Use a PNG, JPEG or WebP picture', noSound: 'No sound', modelNoRefs: '{name} draws from words only. Install FLUX.2 Klein to edit pictures.',
       },
@@ -127,7 +135,7 @@ window.__ModuleLoader__.load({
         refsImage: '参考图（改图或照着画）', refVideo: '首帧图（可选）', addPicture: '添加图片', removePicture: '移除这张图',
         ratio: '画幅', ratioRef: '画幅（和首帧接近时效果最好）', size: '尺寸', small: '小，快', standard: '标准', large: '大，慢', count: '张数', seconds: '时长', sec: '{n} 秒',
         model: '模型', more: '种子和步数', less: '收起种子和步数', seed: '种子（留空随机）', steps: '步数',
-        make: '生成', makeAbout: '生成，约 {time}', min: '{n} 分钟', secs: '{n} 秒',
+        make: '生成', makeAbout: '生成，{about}', about: '约 {time}', estimate: '估计 {time}', atMost: '最多 {time}', min: '{n} 分钟', secs: '{n} 秒',
         needModel: '先装一个模型。装好后断网也能用，内容不会发到任何地方。',
         emptyTitle: '还没有作品', empty: '在左边写一句描述，做好的作品会出现在这里。',
         queued: '排队中', stopping: '做完这一步就停', starting: '正在启动引擎', loading: '正在读取模型', conditioning: '正在理解描述', sampling: '正在画，第 {a} / {b} 步', decoding: '正在收尾', cancel: '取消',
@@ -135,8 +143,11 @@ window.__ModuleLoader__.load({
         animate: '让它动起来', edit: '改这张图', reuse: '用这段描述和设置', download: '下载', reveal: '在访达中显示', remove: '删除', removeSure: '再点一次删除', close: '关闭',
         took: '用时 {time}', seedIs: '种子 {n}', install: '安装（{size}）', resume: '继续下载（还差 {size}）', uninstall: '卸载', uninstallSure: '再点一次卸载', installed: '已安装', waiting: '等前一个下载完',
         fetching: '{here} / {total}', left: '还要 {time}', verify: '正在校验文件', retry: '重试', source: '下载来源', modelscope: '魔搭', huggingface: 'Hugging Face',
-        sourceNote: '一个来源失败会自动换另一个。每个文件都会核对校验和。', tight: '建议 {n} GB 以上内存，这台 Mac 不够，可能很慢。',
-        free: '磁盘剩余 {n} GB', memory: '{n} GB 内存', aboutKlein: '能画也能改图，4 步出图。建议先装这个。', aboutZ: '照片感更强，图里的中文更准。速度慢一倍左右，只能用文字画。', aboutWan: '用文字或一张首帧图生成 1 到 5 秒的视频，没有声音。',
+        sourceNote: '一个来源失败会自动换另一个。每个文件都会核对校验和。', installSure: '再点一次，仍要安装',
+        fitPick: '推荐', fit_good: '流畅', fit_slow: '能跑但慢', fit_no: '跑不动', sample_image: '画一张 1024×1024 {about}', sample_video: '做 2 秒 832×480 视频{about}', needs: '运行时最多占 {n} GB 内存',
+        whyMemory: '它自己就要 {n} GB 内存，系统和其他应用还要几 GB，这台不够。', whyTight: '它会占掉这台 Mac 的大部分内存，生成时最好关掉其他大应用。', whyDisk: '磁盘还要再腾出 {size}。',
+        cores: '{n} 核 GPU', tally_good: '{n} 个模型能流畅跑', tally_slow: '{n} 个能跑但慢', tally_no: '{n} 个跑不动', comma: '，',
+        free: '磁盘剩余 {n} GB', memory: '{n} GB 内存', aboutKlein: '能画也能改图，4 步出图。', aboutZ: '照片感更强，图里的中文更准。只能用文字画，不能改图。', aboutWan: '用文字或一张首帧图生成 1 到 5 秒的视频，没有声音。',
         platform: '本地创作只支持 Apple 芯片的 Mac。', chip: '本地创作需要 Apple 芯片的 Mac。', macos: '本地创作需要 macOS 26 或更高版本。', disk: '磁盘空间不够', offline: '连不上 Harness', license: '许可', gone: '这个作品已经删除。',
         dropType: '请用 PNG、JPEG 或 WebP 图片', noSound: '无声', modelNoRefs: '{name} 只能用文字画。要改图请安装 FLUX.2 Klein。',
       },
@@ -188,12 +199,9 @@ window.__ModuleLoader__.load({
 
     const gb = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
     const timeText = (t, s) => (s >= 90 ? t('min', { n: Math.round(s / 60) }) : t('secs', { n: Math.max(1, Math.round(s)) }));
-    const work = (it) => it.width * it.height * (it.frames ?? 1) * it.steps;
-    /** How long the next one should take, from the last one the same model made here; 0 when it has made none. */
-    function guess(items, plan) {
-      const last = items.find((it) => it.status === 'done' && it.model === plan.model && it.startedAt);
-      return last ? ((last.doneAt - last.startedAt) / 1000) * (work(plan) / work(last)) * (plan.count ?? 1) : 0;
-    }
+    /** How long a plan should take at the pace the Host worked out for this Mac (lib/fit.mjs); 0 when it cannot tell. */
+    const guess = (pace, { area, frames = 1, steps, refs = 0, count = 1 }) => (pace ? pace.load + pace.unit * (area / 1e6) * frames * steps * (1 + (pace.perRef ?? 0) * refs) * count : 0);
+    const about = (t, pace, seconds) => t(pace.atMost ? 'atMost' : pace.measured ? 'about' : 'estimate', { time: timeText(t, seconds) });
     function stageText(t, it) {
       if (it.stopping) return t('stopping');
       if (it.status === 'queued') return t('queued');
@@ -238,16 +246,24 @@ window.__ModuleLoader__.load({
       const { install } = model;
       const going = install && install.status !== 'failed';
       const left = model.total - model.here;
+      const { fit } = model;
+      const gib = (bytes) => (bytes / 1024 ** 3).toFixed(1);
+      const start = () => act('install', { model: model.id });
+      const label = install ? t('retry') : model.here > 60e6 ? t('resume', { size: gb(left) }) : t('install', { size: gb(left) });
       return h('div', { className: 'em-model', 'data-em-model': model.id },
         h('div', { className: 'em-row' },
-          h('div', { className: 'em-grow' }, h('b', null, model.name), h('span', { className: 'em-note' }, `  ${t(model.kind)}`)),
+          h('div', { className: 'em-grow' }, h('b', null, model.name), h('span', { className: 'em-note' }, `  ${t(model.kind)}  `), h('span', { className: `em-fit is-${fit.verdict}` }, t(model.pick && fit.verdict === 'good' ? 'fitPick' : `fit_${fit.verdict}`))),
           going
             ? h('button', { type: 'button', className: 'em-btn', onClick: () => act('install/cancel', { model: model.id }) }, t('cancel'))
             : model.ready
               ? h(React.Fragment, null, h('span', { className: 'em-note' }, `${t('installed')} · ${gb(model.total)}`), h(SureButton, { className: 'em-btn', label: t('uninstall'), sure: t('uninstallSure'), onSure: () => act('uninstall', { model: model.id }) }))
-              : h('button', { type: 'button', className: 'em-btn is-main', onClick: () => act('install', { model: model.id }) }, install ? t('retry') : model.here > 60e6 ? t('resume', { size: gb(left) }) : t('install', { size: gb(left) }))),
+              : fit.verdict === 'no'
+                ? h(SureButton, { className: 'em-btn', label, sure: t('installSure'), onSure: start })
+                : h('button', { type: 'button', className: `em-btn${fit.verdict === 'good' ? ' is-main' : ''}`, disabled: fit.short > 0, onClick: start }, label)),
         h('div', { className: 'em-note' }, t(ABOUT_KEYS[model.id] ?? 'model'), ' ', h('a', { href: model.page, target: '_blank', rel: 'noreferrer', style: { color: 'inherit' } }, `${t('license')} ${model.license}`)),
-        model.fits ? null : h('div', { className: 'em-err' }, t('tight', { n: Math.round(model.minMemory / 1024 ** 3) })),
+        h('div', { className: 'em-note', 'data-em-fit': fit.verdict }, [fit.pace && fit.verdict !== 'no' ? t(`sample_${model.kind}`, { about: about(t, fit.pace, fit.seconds) }) : null, t('needs', { n: gib(fit.memory) })].filter(Boolean).join(' · ')),
+        fit.why.includes('memory') ? h('div', { className: 'em-err' }, t('whyMemory', { n: gib(fit.memory) })) : fit.why.includes('tight') ? h('div', { className: 'em-note' }, t('whyTight')) : null,
+        fit.short > 0 && !model.ready && !going ? h('div', { className: 'em-err' }, t('whyDisk', { size: gb(fit.short) })) : null,
         going
           ? h(React.Fragment, null, h(Bar, { value: model.here / model.total }),
               h('div', { className: 'em-note' }, install.status === 'waiting' ? t('waiting') : install.phase === 'verify' ? t('verify')
@@ -273,8 +289,8 @@ window.__ModuleLoader__.load({
       const size = kind === 'video' ? form.videoSize : form.imageSize;
       const area = kind === 'video' ? { small: 640 * 384, standard: 832 * 480, large: 1280 * 704 }[size] : { small: 768 * 768, standard: 1024 * 1024 }[size];
       const steps = model.fixedSteps ? model.steps : Number(form.steps) || model.steps;
-      const plan = { model: model.id, width: area, height: 1, steps, ...(kind === 'video' ? { frames: form.seconds * 24 + 1 } : { count: form.count }) };
-      const about = guess(state.items, plan);
+      const { pace } = model.fit;
+      const wait = guess(pace, { area, steps, refs: form.refs.length, ...(kind === 'video' ? { frames: form.seconds * 24 + 1 } : { count: form.count }) });
 
       const add = async (files) => {
         setError('');
@@ -327,7 +343,7 @@ window.__ModuleLoader__.load({
               h('label', { className: 'em-field' }, h('span', null, t('seed')), h('input', { inputMode: 'numeric', value: form.seed, onChange: (e) => set({ seed: e.target.value.replace(/\D/g, '').slice(0, 10) }) })),
               model.fixedSteps ? null : h('label', { className: 'em-field' }, h('span', null, t('steps')), h('input', { type: 'number', min: 1, max: 50, value: form.steps, placeholder: String(model.steps), onChange: (e) => set({ steps: e.target.value }) })))
           : null,
-        h('button', { type: 'button', className: 'em-go', disabled: !can, onClick: go }, about > 0 ? t('makeAbout', { time: timeText(t, about) }) : t('make')),
+        h('button', { type: 'button', className: 'em-go', disabled: !can, onClick: go }, wait > 0 ? t('makeAbout', { about: about(t, pace, wait) }) : t('make')),
         error ? h('div', { className: 'em-err', role: 'alert' }, error) : null,
         h('div', { className: 'em-row' }, h('button', { type: 'button', className: 'em-link', onClick: () => setOpen(!open) }, t(open ? 'less' : 'more')), h('button', { type: 'button', className: 'em-link', onClick: onModels }, t('models'))));
     }
@@ -418,13 +434,17 @@ window.__ModuleLoader__.load({
       const machine = state?.machine;
       const item = opened && state?.items.find((it) => it.id === opened);
       const head = h('div', { className: 'em-head', 'data-window-drag': true }, h('h1', null, t('title')), About ? h(About, null) : null,
-        machine && !machine.reason ? h('span', { className: 'em-machine' }, [machine.chip, t('memory', { n: Math.round(machine.memory / 1024 ** 3) }), t('free', { n: Math.round(state.free / 1e9) })].join(' · ')) : h('span', { className: 'em-machine' }),
+        machine && !machine.reason && page !== 'models' ? h('span', { className: 'em-machine' }, [machine.chip, t('memory', { n: Math.round(machine.memory / 1024 ** 3) }), t('free', { n: Math.round(state.free / 1e9) })].join(' · ')) : h('span', { className: 'em-machine' }),
         state && !machine?.reason ? h('button', { type: 'button', className: 'em-btn', onClick: () => setPage(page === 'models' ? 'studio' : 'models') }, t(page === 'models' ? 'back' : 'models')) : null);
       let body;
       if (!state) body = h('div', { className: 'em-empty' }, failed ? t('offline') : '');
       else if (machine?.reason) body = h('div', { className: 'em-empty' }, h('b', null, t(machine.reason)));
       else if (page === 'models') {
+        const tally = (verdict) => state.models.filter((m) => m.fit.verdict === verdict).length;
         body = h('div', { className: 'em-page' }, h('div', null,
+          h('div', { className: 'em-mac', 'data-em-mac': true }, h('b', null, machine.chip),
+            h('span', null, [machine.gpuCores ? t('cores', { n: machine.gpuCores }) : null, t('memory', { n: Math.round(machine.memory / 1024 ** 3) }), `macOS ${machine.macOS}`, t('free', { n: Math.round(state.free / 1e9) })].filter(Boolean).join(' · ')),
+            h('span', null, ['good', 'slow', 'no'].filter((v) => tally(v) > 0).map((v) => t(`tally_${v}`, { n: tally(v) })).join(t('comma')))),
           state.models.map((m) => h(ModelCard, { key: m.id, t, model: m, act })),
           h('div', { className: 'em-row', style: { marginTop: 18 } }, h('span', null, t('source')), h('div', { className: 'em-seg', style: { width: 240 } }, ['modelscope', 'huggingface'].map((s) => h('button', { key: s, type: 'button', 'aria-pressed': s === state.source, onClick: () => act('source', { source: s }) }, t(s))))),
           h('div', { className: 'em-note', style: { marginTop: 8 } }, t('sourceNote'))));
