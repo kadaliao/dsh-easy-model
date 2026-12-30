@@ -69,3 +69,11 @@ test('picks one of each kind, the best that runs', () => {
   assert.deepEqual(picksOf(fits({ 'flux2-klein-4b': 'slow', 'z-image-turbo': 'good', 'wan22-5b': 'slow' })), ['z-image-turbo', 'wan22-5b']);
   assert.deepEqual(picksOf(fits({})), []);
 });
+
+test('an added model of a kind never measured has a time only once it has run', () => {
+  const xl = { id: 'xl', kind: 'image', steps: 25, cfg: 5, memory: 8 * GB, pace: null };
+  assert.deepEqual([fitOf(xl, here).seconds, fitOf(xl, here).pace, fitOf(xl, here).verdict], [null, null, 'good']);
+  const again = fitOf(xl, here, { items: [run(xl, 50, { cfg: 5 })] });
+  assert.deepEqual([again.seconds, again.pace.measured], [50, true]);
+  assert.equal(workOf({ ...SAMPLES.image, steps: 10, cfg: 4 }), 2 * workOf({ ...SAMPLES.image, steps: 10, cfg: 1 }));
+});

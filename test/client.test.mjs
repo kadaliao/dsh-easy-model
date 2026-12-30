@@ -42,6 +42,9 @@ test('both languages have every word the panel uses', () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort());
   for (const [, key] of own.matchAll(/\bt\('(\w+)'/g)) assert.ok(en[key], key);
   for (const key of ['good', 'slow', 'no'].flatMap((v) => [`fit_${v}`, `tally_${v}`]).concat('sample_image', 'sample_video')) assert.ok(en[key], key);
+  // Every way finding and adding can fail has words of its own.
+  const host = ['index.js', 'lib/hub.mjs', 'lib/installer.mjs'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('');
+  for (const [, code] of host.matchAll(/(?:HubError|coded)\('(\w+)', /g)) assert.ok(['http', 'large', 'ask', 'cancelled'].includes(code) || en[`err_${code}`], code);
   for (const [, id, key] of own.matchAll(/'([\w-]+)': '(about\w+)'/g)) assert.ok(MODELS.some((m) => m.id === id) && en[key], id);
   assert.equal([...own.matchAll(/'([\w-]+)': '(about\w+)'/g)].length, MODELS.length);
   for (const key of Object.keys(en)) assert.deepEqual([...en[key].matchAll(/\{\w+\}/g)].flat().sort(), [...zh[key].matchAll(/\{\w+\}/g)].flat().sort(), key);

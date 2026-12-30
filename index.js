@@ -1,7 +1,7 @@
 /**
  * Host half: installs the engine and models, runs the studio's queue, serves
- * the panel, and offers `local_image` and `local_video` to the model once a
- * model of that kind is installed.
+ * the panel, finds and adds what others have made, and offers `local_image` and
+ * `local_video` to the model once a model of that kind is installed.
  *
  * @module @kadaliao/dsh-easy-model
  */
@@ -10,13 +10,15 @@ import { execFile } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { extname, isAbsolute, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { MODELS, modelOf } from './lib/catalog.mjs';
 import { freeBytes } from './lib/download.mjs';
 import { createEngine } from './lib/engine.mjs';
 import { fitOf, picksOf } from './lib/fit.mjs';
 import { inspect } from './lib/hardware.mjs';
+import { HUBS, createHub, parseLink } from './lib/hub.mjs';
 import { createInstaller } from './lib/installer.mjs';
+import { CATALOG, FAMILIES, createShelf } from './lib/shelf.mjs';
 import { RATIOS, SECONDS, createStudio, isLive } from './lib/studio.mjs';
 
 let defineTool = (definition) => definition;
@@ -32,11 +34,13 @@ export const IMAGE_TOOL = 'local_image';
 export const VIDEO_TOOL = 'local_video';
 const MAX_BODY = 48 * 1024 * 1024;
 const MAX_PICTURE = 32 * 1024 * 1024;
-const SOURCES = ['modelscope', 'huggingface'];
+const DAY = 24 * 60 * 60;
 const TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.webm': 'video/webm' };
 
 const dshHome = () => process.env.DSH_HOME || join(homedir(), '.dsh');
 const expand = (path) => (path === '~' || path.startsWith('~/') ? join(homedir(), path.slice(1)) : path);
+/** A path as it gets pasted: quoted by Finder, escaped by Terminal, or a file link. */
+export const pastedPath = (text) => (/^file:\/\//i.test(text) ? fileURLToPath(text) : expand(text.replace(/^(['"])(.*)\1$/s, '$2').replace(/\\(.)/g, '$1')));
 
 // --- answering requests ---------------------------------------------------------------------------
 
@@ -151,7 +155,12 @@ const OUTPUT = {
 
 const RATIO = { type: 'string', description: `Shape: ${Object.keys(RATIOS).join(', ')}.` };
 
-export function buildTools(ctx, studio) {
+/** How many LoRAs, the latest, a tool's description names; the rest still work. */
+const MOST_STYLES = 30;
+/** What a name or trigger word that came with a download may bring into a tool's description: one short line. */
+const quoted = (text) => JSON.stringify(String(text).replace(/\s+/g, ' ').trim().slice(0, 80));
+
+export function buildTools(ctx, studio, shelf = CATALOG) {
   async function run(ask, refs, exec) {
     const session = exec?.agent?.session;
     const cwd = String(session?.cwd ?? session?.meta?.cwd ?? process.cwd());
@@ -178,9 +187,46 @@ export function buildTools(ctx, studio) {
       }
       items.push({ id: it.id, path, width: it.width, height: it.height, seed: it.seed, ...(it.frames ? { frames: it.frames, fps: it.fps } : {}), ...(image ? { image } : {}) });
     }
-    return { kind: good[0].kind, model: modelOf(good[0].model).name, seconds: good.reduce((sum, it) => sum + seconds(it), 0), items };
+    return { kind: good[0].kind, model: shelf.modelOf(good[0].model)?.name ?? good[0].model, seconds: good.reduce((sum, it) => sum + seconds(it), 0), items };
   }
-  const ready = (kind, refs = 0) => MODELS.find((m) => m.kind === kind && studio.ready(m) && (m.kind === 'video' || m.maxRefs >= refs));
+  const installed = (kind) => shelf.models().filter((m) => m.kind === kind && studio.ready(m));
+  /** The LoRAs a kind of model here can take. */
+  const stylesFor = (kind) => shelf.loras().filter((l) => studio.ready(l) && installed(kind).some((m) => m.family === l.family));
+  const same = (a, b) => a.trim().toLowerCase() === String(b).trim().toLowerCase();
+
+  /** `name` or `name:0.8`, as a LoRA and its strength. */
+  function styleOf(kind, said) {
+    const styles = stylesFor(kind);
+    const [, name, weight] = /^(.*):\s*(-?\d+(?:\.\d+)?)$/s.exec(said) ?? [];
+    const whole = styles.find((l) => same(l.name, said));
+    const lora = whole ?? (name && styles.find((l) => same(l.name, name)));
+    if (!lora) throw new Error(`There is no style ${quoted(said)}. ${styles.length > 0 ? `Installed: ${styles.map((l) => quoted(l.name)).join(', ')}.` : 'None is installed.'}`);
+    return { id: lora.id, family: lora.family, ...(whole ? {} : { weight: Number(weight) }) };
+  }
+  /** The model and LoRAs a call asks for, or a reason it cannot be done. */
+  function choose(kind, args, refs = 0) {
+    const loras = (Array.isArray(args.styles) ? args.styles : []).map((s) => styleOf(kind, String(s)));
+    const models = installed(kind);
+    const named = args.model && models.filter((m) => same(m.name, args.model));
+    if (named?.length === 0) throw new Error(`There is no model ${quoted(args.model)}. Installed: ${models.map((m) => quoted(m.name)).join(', ')}.`);
+    const fitting = (named || models).filter((m) => loras.every((l) => l.family === m.family));
+    if (fitting.length === 0 && models.length > 0) throw new Error(named ? 'That model cannot use those styles.' : 'Those styles are made for different models; use them one at a time.');
+    const model = fitting.find((m) => kind === 'video' || m.maxRefs >= refs);
+    if (!model) throw new Error(kind === 'video' ? 'No video model is installed. The user can install one in the Local Studio panel.' : `${loras.length > 0 || named ? 'The model this needs' : 'No installed model'} ${loras.length > 0 || named ? 'draws from words only' : 'can edit pictures. The user can install FLUX.2 Klein in the Local Studio panel'}.`);
+    return { model: model.id, loras };
+  }
+  /** Parameters that exist only while there is something to choose from. */
+  function choices(kind) {
+    const styles = stylesFor(kind);
+    const models = installed(kind);
+    const familyName = (l) => FAMILIES[l.family].name;
+    return {
+      ...(styles.length > 0
+        ? { styles: { type: 'array', items: { type: 'string' }, description: `Installed LoRAs to apply, by name; add ":0.6" for a lighter touch. Leave out unless one suits what is asked. ${styles.slice(-MOST_STYLES).map((l) => `${quoted(l.name)} (for ${familyName(l)}${l.trigger ? `; put ${quoted(l.trigger)} in the prompt` : ''})`).join(', ')}.` } }
+        : {}),
+      ...(models.length > 1 ? { model: { type: 'string', description: `Only when the user names one: ${models.map((m) => quoted(m.name)).join(', ')}.` } } : {}),
+    };
+  }
 
   return {
     image: defineTool({
@@ -194,13 +240,12 @@ export function buildTools(ctx, studio) {
         count: { type: 'integer', description: 'How many, 1 to 4, one after another. Leave out for one.' },
         images: { type: 'array', items: { type: 'string' }, description: 'Up to 4 pictures to edit or draw from: an id this tool returned, an attachment id (`sha256:…`), or a file path.' },
         seed: { type: 'integer', description: 'Repeat an earlier picture\'s seed to keep its composition while changing the prompt.' },
+        ...choices('image'),
       },
       output: OUTPUT,
       execute: (args, exec) => {
         const refs = Array.isArray(args.images) ? args.images : [];
-        const model = ready('image', refs.length);
-        if (!model) throw new Error('No installed model can edit pictures. The user can install FLUX.2 Klein in the Local Studio panel.');
-        return run({ model: model.id, prompt: args.prompt, ratio: args.ratio, count: args.count, seed: args.seed }, refs, exec);
+        return run({ ...choose('image', args, refs.length), prompt: args.prompt, ratio: args.ratio, count: args.count, seed: args.seed }, refs, exec);
       },
     }),
     video: defineTool({
@@ -214,27 +259,30 @@ export function buildTools(ctx, studio) {
         seconds: { type: 'number', description: `Length, ${SECONDS.min} to ${SECONDS.max}. Default 2; time grows faster than length.` },
         ratio: RATIO,
         seed: { type: 'integer', description: 'Repeat an earlier clip\'s seed.' },
+        ...choices('video'),
       },
       output: OUTPUT,
-      execute: (args, exec) => {
-        const model = ready('video');
-        if (!model) throw new Error('No video model is installed. The user can install one in the Local Studio panel.');
-        return run({ model: model.id, prompt: args.prompt, ratio: args.ratio, seconds: args.seconds, seed: args.seed }, args.image ? [args.image] : [], exec);
-      },
+      execute: (args, exec) => run({ ...choose('video', args), prompt: args.prompt, ratio: args.ratio, seconds: args.seconds, seed: args.seed }, args.image ? [args.image] : [], exec),
     }),
   };
 }
 
 // --- the plugin -----------------------------------------------------------------------------------
 
+/** The Mac's own file dialog, since a page is not told where a file it is given lives. Resolves to '' when it is closed. */
+const askForFile = () =>
+  new Promise((done) => {
+    execFile('/usr/bin/osascript', ['-e', 'tell current application to activate', '-e', 'POSIX path of (choose file of type {"safetensors", "gguf"})'], (error, out) => done(error ? '' : out.trim()));
+  });
+
 export function apply(ctx, config = {}) {
   const dir = join(dshHome(), 'easy-model');
   const modelDir = config.modelDir ? resolve(expand(String(config.modelDir))) : join(dir, 'models');
   const settingsFile = join(dir, 'settings.json');
-  let source = SOURCES.includes(config.source) ? config.source : SOURCES[0];
+  let source = HUBS.includes(config.source) ? config.source : HUBS[0];
   try {
     const saved = JSON.parse(readFileSync(settingsFile, 'utf8'));
-    if (SOURCES.includes(saved.source)) source = saved.source;
+    if (HUBS.includes(saved.source)) source = saved.source;
   } catch {
     // Nothing chosen in the panel yet.
   }
@@ -242,20 +290,26 @@ export function apply(ctx, config = {}) {
   let machine = null;
   const machineReady = inspect().then((found) => (machine = found));
   const engine = createEngine({ dir, modelDir });
-  const studio = createStudio({ dir, modelDir, engine });
-  const installer = createInstaller({ modelDir, engine, source: () => source, onChange: mountTools });
+  const shelf = createShelf({ dir });
+  const hub = createHub();
+  const studio = createStudio({ dir, modelDir, engine, shelf });
+  const onChange = () => {
+    studio.changed();
+    mountTools();
+  };
+  const installer = createInstaller({ modelDir, engine, shelf, source: () => source, onChange });
 
-  // A tool is offered only while a model can answer it.
-  const tools = buildTools(ctx, studio);
+  // A tool is offered only while a model can answer it, and says which LoRAs and models there are to choose from.
   const mounted = new Map();
   function mountTools() {
+    const tools = buildTools(ctx, studio, shelf);
     for (const kind of ['image', 'video']) {
-      const on = MODELS.some((m) => m.kind === kind && studio.ready(m));
-      if (on && !mounted.has(kind)) mounted.set(kind, ctx.tools.register(tools[kind]));
-      else if (!on && mounted.has(kind)) {
-        mounted.get(kind)?.();
-        mounted.delete(kind);
-      }
+      const says = shelf.models().some((m) => m.kind === kind && studio.ready(m)) ? JSON.stringify(tools[kind].parameters) : '';
+      const now = mounted.get(kind);
+      if ((now?.says ?? '') === says) continue;
+      now?.dispose?.();
+      mounted.delete(kind);
+      if (says) mounted.set(kind, { says, dispose: ctx.tools.register(tools[kind]) });
     }
   }
   ctx.effect(() => {
@@ -263,7 +317,7 @@ export function apply(ctx, config = {}) {
     return () => {
       installer.close();
       studio.close();
-      for (const dispose of mounted.values()) dispose?.();
+      for (const { dispose } of mounted.values()) dispose?.();
       mounted.clear();
       void engine.stop();
     };
@@ -277,18 +331,25 @@ export function apply(ctx, config = {}) {
       // Shown as unknown.
     }
     const items = studio.list();
-    const sizes = Object.fromEntries(MODELS.map((m) => [m.id, installer.measure(m)]));
-    const fits = Object.fromEntries(MODELS.map((m) => [m.id, fitOf(m, machine, { left: sizes[m.id].total - sizes[m.id].here, free, items })]));
+    const models = shelf.models();
+    const sizes = Object.fromEntries(models.map((m) => [m.id, installer.measure(m)]));
+    const fits = Object.fromEntries(models.map((m) => [m.id, fitOf(m, machine, { left: sizes[m.id].total - sizes[m.id].here, free, items })]));
     const picks = picksOf(fits);
     return {
       machine,
       free,
       source,
       dir: modelDir,
-      models: MODELS.map((m) => ({
+      families: Object.entries(FAMILIES).map(([id, f]) => ({ id, name: f.name })),
+      models: models.map((m) => ({
         id: m.id,
         kind: m.kind,
         name: m.name,
+        family: m.family,
+        added: Boolean(m.added),
+        rough: Boolean(m.rough),
+        cfg: m.cfg ?? 0,
+        areas: m.areas ?? null,
         license: m.license,
         page: m.page,
         steps: m.steps,
@@ -300,22 +361,56 @@ export function apply(ctx, config = {}) {
         ...sizes[m.id],
         install: installer.stateOf(m.id),
       })),
+      loras: shelf.loras().map((l) => ({ id: l.id, name: l.name, family: l.family, trigger: l.trigger ?? '', license: l.license ?? '', page: l.page ?? '', ready: installer.ready(l), ...installer.measure(l), install: installer.stateOf(l.id) })),
       items,
     };
   }
 
+  let choosing = null;
+  const adopt = async (path) => {
+    if (machine?.reason) throw new Error('this Mac cannot run the engine');
+    const { id, role, name } = await installer.adopt(path);
+    return { ok: true, id, role, name };
+  };
+  /** Which of a repository's files are on the shelf already. */
+  const marked = (found) => ({ ...found, files: found.files.map(({ sha256, ...f }) => ({ ...f, have: shelf.idOf(sha256) })) });
+
   const actions = {
+    search: async ({ hub: where, family, role, query }) => ({ ok: true, found: await hub.search({ hub: where, family, role, query }) }),
+    look: async ({ hub: where, repo }) => {
+      if (!HUBS.includes(where) || !/^[\w.-]+\/[\w.-]+$/.test(String(repo))) throw Object.assign(new Error('no such repository'), { code: 'missing' });
+      return { ok: true, ...marked(await hub.look(where, repo)) };
+    },
+    add: async ({ hub: where, repo, file }) => {
+      if (machine?.reason) throw new Error('this Mac cannot run the engine');
+      const { id } = shelf.add(await hub.entryFor(where, repo, file));
+      return { ok: installer.start(id), id };
+    },
+    /** What was typed or pasted: a link to look into, or a file on this Mac to take in. */
+    open: async ({ text }) => {
+      const said = String(text ?? '').trim();
+      const at = parseLink(said, source);
+      if (at) return { ok: true, at };
+      const path = pastedPath(said);
+      if (!isAbsolute(path)) throw Object.assign(new Error('that is neither a link nor a file'), { code: 'link' });
+      return adopt(path);
+    },
+    pick: async () => {
+      choosing ??= askForFile().finally(() => (choosing = null));
+      const path = await choosing;
+      return path ? adopt(path) : { ok: false };
+    },
     install: ({ model }) => {
       if (machine?.reason) throw new Error('this Mac cannot run the engine');
       return { ok: installer.start(model) };
     },
     'install/cancel': ({ model }) => ({ ok: installer.cancel(model) }),
     uninstall: ({ model }) => {
-      if (studio.list().some((it) => isLive(it) && it.model === model)) throw Object.assign(new Error('it is working right now'), { code: 'busy' });
+      if (studio.list().some((it) => isLive(it) && (it.model === model || it.loras?.some((l) => l.id === model)))) throw Object.assign(new Error('it is working right now'), { code: 'using' });
       return { ok: installer.remove(model) };
     },
     source: ({ source: next }) => {
-      if (!SOURCES.includes(next)) throw new Error('no such source');
+      if (!HUBS.includes(next)) throw new Error('no such source');
       source = next;
       mkdirSync(dir, { recursive: true });
       writeFileSync(settingsFile, JSON.stringify({ source }));
@@ -347,6 +442,11 @@ export function apply(ctx, config = {}) {
         return send(res, 200, state());
       }
       if (Object.hasOwn(actions, path)) return send(res, 200, await actions[path](await readBody(req)));
+      const [, where, repo] = /^cover\/(\w+)\/([\w.-]+\/[\w.-]+)$/.exec(path) ?? [];
+      if (HUBS.includes(where)) {
+        const cover = await hub.cover(where, repo).catch(() => null);
+        return void res.writeHead(cover ? 200 : 404, cover ? { 'content-type': cover.type, 'cache-control': `private, max-age=${DAY}`, 'x-content-type-options': 'nosniff' } : {}).end(cover?.data);
+      }
       const [, kind, name] = /^(file|preview|ref)\/([\w-]+(?:\.\w+)?)$/.exec(path) ?? [];
       if (kind === 'ref') return sendFile(req, res, join(studio.refsDir, name));
       const item = kind && studio.get(name);
@@ -355,7 +455,7 @@ export function apply(ctx, config = {}) {
       if (frame) return void res.writeHead(200, { 'content-type': 'image/png', 'cache-control': 'no-store' }).end(frame);
       res.writeHead(404).end();
     } catch (error) {
-      send(res, error?.status ?? 400, { ok: false, code: error?.code ?? 'error', message: String(error?.message ?? error) });
+      send(res, error?.status ?? 400, { ok: false, code: error?.code ?? 'error', ...(error?.what ? { what: error.what } : {}), message: String(error?.message ?? error) });
     }
   }
   ctx.inject?.(['webServer'], (scope) => {

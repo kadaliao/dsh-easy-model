@@ -8,6 +8,7 @@ Draw, edit and animate on your own Mac. One click installs the engine and an ope
 
 - **A studio panel**: describe it and pick a shape and size on the left; progress, previews and everything you made are on the right. Edit a finished picture further, or set it moving.
 - **Or just ask in the conversation**: "draw a rainy street at night, locally", "make this picture move, slow push-in". The result shows up right there.
+- **Bring your own models and LoRAs**: search what people share on ModelScope and Hugging Face from the panel, or add files you have. It works out whether a file can be used before downloading it.
 
 ## What it needs
 
@@ -39,7 +40,7 @@ Then open **Local Studio** in the left sidebar, pick a model and click **Install
 | Z-Image Turbo | Drawing; more photographic, better text in the picture, 8 steps | 6.7 GB | Apache-2.0 |
 | Wan2.2 5B Turbo | 1 to 5 second silent clips from words or a first frame, 4 steps | 7.4 GB | Apache-2.0 |
 
-The two picture models share a text encoder, so the second one is 2.5 GB smaller. Downloads come from ModelScope and fall back to Hugging Face (the panel can swap them), carry on after an interruption, and are checked against their SHA-256.
+These three are the picks; you can [add more](#more-models-and-loras). The two picture models share a text encoder, so the second one is 2.5 GB smaller. Downloads come from ModelScope and fall back to Hugging Face (the panel can swap them), carry on after an interruption, and are checked against their SHA-256.
 
 ### Measured
 
@@ -57,13 +58,36 @@ On an M1 Max (32 GPU cores) with 32 GB, otherwise idle, loading the model includ
 
 For a model you have not used yet, the panel estimates the time from the chip and its GPU cores, scaled by [llama.cpp's table of Apple silicon](https://github.com/ggml-org/llama.cpp/discussions/4167); for M5 and later it gives an upper bound only. After the first run it goes by your Mac's own speed.
 
+## More models and LoRAs
+
+On the **Models** page:
+
+- **Community** searches ModelScope and Hugging Face for LoRAs and models by style or subject. You can paste a link as well.
+- **Added by me** takes the path of a `.safetensors` or `.gguf` file you have, or lets you choose one. On the same disk it is cloned, which takes no extra space, and your file is left alone.
+
+These kinds work:
+
+| Kind | LoRA | Model | Notes |
+| --- | --- | --- | --- |
+| Z-Image | ✓ | ✓ | Shares its text encoder and decoder with Z-Image Turbo above |
+| FLUX.2 Klein 4B | ✓ | ✓ | Not the 9B |
+| Wan2.2 5B | ✓ | ✓ | Not the 14B |
+| SDXL | ✓ | ✓ | A complete model in one file; draws from words only |
+| SD 1.5 | ✓ | ✓ | The same |
+
+- A file is judged by the names and shapes of its layers, not by what it is called. One made for another model says so before you download it.
+- Installed LoRAs appear in the studio form: turn on several, set how strong each is, and add its trigger word with a click. The chat model knows which ones you have too, so "draw it with the ink wash LoRA" works.
+- Picture models you add take a CFG scale and a negative prompt. Those with Turbo, Lightning and the like in their name start with few steps and a low CFG; change that under **More settings** if it looks wrong.
+- Some compressed copies of SD 1.5 (`.gguf`) also squeeze the small parameters that should be left alone, and their colours come out wrong: snow turns red. The panel marks such files; pick another version. Compression itself is fine: a proper 4-bit copy gets its colours right.
+- Results marked as adult, and those that need an account, are left out of the search. Models and LoRAs come with their own licenses: look at the page before you use one.
+
 ## How it works
 
 - The engine is the official macOS build of [stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp) (MIT), pinned and checksummed. It starts when needed and listens on a private Unix socket, never a network port.
 - One job at a time. One model is unloaded before another loads, and memory is given back after two idle minutes.
 - Clips are decoded with the tiny autoencoder [TAEHV](https://github.com/madebyollin/taehv) (MIT): a few seconds, where the full decoder on Metal had not finished a tenth of a 1.4 second 832×480 clip after more than a minute. Slightly less detail.
 - The conversation tools are `local_image` and `local_video`; each is offered only while a model for it is installed.
-- The network is used only to download the engine and models, and to check for a new version of this plugin.
+- The network is used only to download the engine and models, to check for a new version of this plugin, and to search when you open **Community**: what you search for goes to the site you chose, ModelScope or Hugging Face.
 
 Everything is in `~/.dsh/easy-model`: `models`, `files` (what you made), `refs` (pictures you put in) and `engine`. To keep the models on another disk, set `modelDir` in the plugin's configuration.
 

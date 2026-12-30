@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { FILES, MODELS, filesOf, modelOf, placeOf } from '../lib/catalog.mjs';
+import { createShelf } from '../lib/shelf.mjs';
 import { createStudio, fractionOf, framesFor, planOf, requestOf, sizeFor } from '../lib/studio.mjs';
 
 const dirs = [];
@@ -30,6 +31,7 @@ function setup({ hold = false, fail = false } = {}) {
     installed: () => true,
     ensure: async () => {},
     async call(method, path, body) {
+      if (/refresh$/.test(path)) return void sent.push('refresh');
       if (method === 'POST' && /_gen$/.test(path)) {
         const id = `j${jobs.size}`;
         jobs.set(id, { polls: 0, video: /vid_gen$/.test(path) });
@@ -46,8 +48,17 @@ function setup({ hold = false, fail = false } = {}) {
       return { status: 'completed', result: job.video ? { b64_json: data, frame_count: 49, fps: 24 } : { images: [{ b64_json: data }] } };
     },
   };
-  const open = () => createStudio({ dir, modelDir, engine, pollMs: 2 });
-  return { dir, modelDir, engine, sent, open, studio: open() };
+  const shelf = createShelf({ dir });
+  const open = () => createStudio({ dir, modelDir, engine, shelf, pollMs: 2 });
+  /** Something the user added, there already. */
+  const add = (found) => {
+    const { id } = shelf.add({ role: 'lora', extension: '.safetensors', bytes: 9, from: found.name, ...found });
+    const path = join(modelDir, shelf.placeOf(id));
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, 'x'.repeat(9));
+    return id;
+  };
+  return { dir, modelDir, engine, sent, open, shelf, add, studio: open() };
 }
 
 test('makes pictures one after another, each with its own seed, and keeps them', async () => {
@@ -151,4 +162,42 @@ test('progress only moves forward, tiles and reloads included', () => {
   const seen = [['loading', 1, 9], ['sampling', 0, 4], ['sampling', 3, 4], ['loading', 1, 9], ['sampling', 4, 4], ['tiling', 1, 10], ['tiling', 9, 10], ['encoding', 0, 1]].map(([stage, completed, total]) => (at = fractionOf({ stage, completed, total }, at)));
   assert.deepEqual(seen, [...seen].sort((a, b) => a - b));
   assert.ok(seen[0] > 0 && seen[5] > seen[4] && seen.at(-1) < 1);
+});
+
+test('LoRAs go to the engine with their strength, after it has looked for new files', async () => {
+  const { studio, sent, add, shelf } = setup();
+  const ink = add({ family: 'z-image', name: 'ink' });
+  studio.changed();
+  const ask = { model: 'z-image-turbo', prompt: 'x', loras: [{ id: ink, weight: 0.654 }] };
+  const [first] = studio.submit(ask);
+  await studio.wait(first.id);
+  await studio.wait(studio.submit({ ...ask, loras: [{ id: ink }] })[0].id);
+  assert.deepEqual(sent.map((b) => b.lora ?? b), ['refresh', [{ path: shelf.placeOf(ink).slice(6), multiplier: 0.65 }], [{ path: shelf.placeOf(ink).slice(6), multiplier: 1 }]]);
+  assert.deepEqual(studio.get(first.id).loras, [{ id: ink, name: 'ink', weight: 0.65 }]);
+  assert.throws(() => studio.submit({ ...ask, model: 'flux2-klein-4b' }), { code: 'loras' });
+  assert.throws(() => studio.submit({ ...ask, loras: [{ id: 'gone' }] }), { code: 'loras' });
+});
+
+test('a clip keeps the catalog\'s own LoRA beside the user\'s', async () => {
+  const { studio, sent, add } = setup();
+  const pan = add({ family: 'wan22-5b', name: 'pan' });
+  await studio.wait(studio.submit({ model: 'wan22-5b', prompt: 'x', loras: [{ id: pan }] })[0].id);
+  assert.equal(sent[0].lora.length, 2);
+  assert.match(sent[0].lora[0].path, /Turbo/);
+});
+
+test('guidance and a negative prompt count only for models that take them', () => {
+  const { shelf, add } = setup();
+  const xl = add({ role: 'model', family: 'sdxl', name: 'XL' });
+  const quick = add({ role: 'model', family: 'sdxl', name: 'XL Lightning 4-step' });
+  const of = (ask) => requestOf({ ...planOf({ prompt: 'x', negative: 'blurry', ...ask }, { shelf }), id: 'x' }, [], shelf);
+  const full = of({ model: xl, ratio: '3:4' });
+  assert.deepEqual([full.negative_prompt, full.sample_params], ['blurry', { sample_steps: 25, sample_method: 'dpm++2m', scheduler: 'karras', guidance: { txt_cfg: 5 } }]);
+  assert.ok(full.width % 64 === 0 && full.height % 64 === 0);
+  assert.match(full.model.models.model, /^checkpoints\//);
+  const few = of({ model: quick });
+  assert.deepEqual([few.negative_prompt, few.sample_params], [undefined, { sample_steps: 4, sample_method: 'euler', scheduler: 'sgm_uniform', guidance: { txt_cfg: 1 } }]);
+  const lcm = add({ family: 'sdxl', name: 'LCM-LoRA XL' });
+  assert.equal(of({ model: xl, steps: 6, cfg: 1.5, loras: [{ id: lcm }] }).sample_params.sample_method, 'lcm');
+  assert.equal(of({ model: 'z-image-turbo', cfg: 7 }).sample_params.guidance.txt_cfg, 1);
 });

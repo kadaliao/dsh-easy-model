@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, test } from 'node:test';
-import { BASE, apply, buildTools, renderResult, sendFile } from '../index.js';
+import { CATALOG } from '../lib/shelf.mjs';
+import { BASE, apply, buildTools, pastedPath, renderResult, sendFile } from '../index.js';
 
 let home, server, base;
 const disposers = [];
@@ -38,6 +39,24 @@ test('the state names the machine and every model, and nothing is offered before
   assert.ok(state.models.every((m) => ['good', 'slow', 'no'].includes(m.fit.verdict) && typeof m.pick === 'boolean'));
   assert.deepEqual(state.items, []);
   assert.equal(registered.length, 0);
+});
+
+test('what is typed to add something is told apart, and refused with a reason', async () => {
+  const open = async (text) => (await post('open', { text })).json();
+  assert.deepEqual((await open('https://modelscope.cn/models/a/b')).at, { hub: 'modelscope', repo: 'a/b', file: '' });
+  assert.equal((await open('some words')).code, 'link');
+  if (process.platform === 'darwin' && process.arch === 'arm64') {
+    assert.equal((await open(`'${join(home, 'none.gguf')}'`)).code, 'missing');
+    writeFileSync(join(home, 'x.ckpt'), 'x');
+    assert.equal((await open(`file://${join(home, 'x.ckpt')}`)).code, 'format');
+  }
+  for (const repo of ['../../etc', 'a/b/c', 'a']) assert.equal((await (await post('look', { hub: 'modelscope', repo })).json()).code, 'missing');
+  assert.equal((await fetch(`${base}${BASE}/cover/elsewhere/a/b`)).status, 404);
+});
+
+test('a path works however it was pasted', () => {
+  for (const text of ['/a/my model.gguf', "'/a/my model.gguf'", '/a/my\\ model.gguf', 'file:///a/my%20model.gguf']) assert.equal(pastedPath(text), '/a/my model.gguf', text);
+  assert.ok(pastedPath('~/x.gguf').endsWith('/x.gguf') && !pastedPath('~/x.gguf').startsWith('~'));
 });
 
 test('only this page can act', async () => {
@@ -94,4 +113,29 @@ test('the video tool waits for the clip, and stopping the turn cancels it', asyn
   stop.abort();
   await assert.rejects(stopped, { name: 'AbortError' });
   assert.equal(calls.at(-1), 'cancel v1');
+});
+
+test('the picture tool offers the installed LoRAs, and draws with the model they are made for', async () => {
+  const asked = [];
+  const studio = {
+    filesDir: '/lib',
+    ready: (item) => item.id !== 'wan22-5b',
+    submit: (ask) => (asked.push(ask), [{ id: 'a' }]),
+    wait: async () => ({ id: 'a', kind: 'image', model: 'z-image-turbo', status: 'done', file: 'a.png', startedAt: 0, doneAt: 1000 }),
+  };
+  const loras = [{ id: 'l1', kind: 'lora', family: 'z-image', name: 'Ink: soft', trigger: 'ink\nwash' }, { id: 'l2', kind: 'lora', family: 'klein-4b', name: 'Pixel', trigger: '' }, { id: 'l3', kind: 'lora', family: 'wan22-5b', name: 'Pan' }];
+  const { image, video } = buildTools({ get: () => undefined }, studio, { ...CATALOG, loras: () => loras });
+  assert.match(image.parameters.styles.description, /"Ink: soft" \(for Z-Image; put "ink wash" in the prompt\), "Pixel" \(for FLUX\.2 Klein 4B\)\.$/);
+  assert.match(image.parameters.model.description, /"Z-Image Turbo"/);
+  assert.equal(video.parameters.styles, undefined);
+  const chosen = async (args) => (await image.execute({ prompt: 'x', ...args }), [asked.at(-1).model, asked.at(-1).loras.map(({ id, weight }) => [id, weight])]);
+  assert.deepEqual(await chosen({}), ['flux2-klein-4b', []]);
+  assert.deepEqual(await chosen({ styles: ['ink: SOFT'] }), ['z-image-turbo', [['l1', undefined]]]);
+  assert.deepEqual(await chosen({ styles: ['Ink: soft:0.6'] }), ['z-image-turbo', [['l1', 0.6]]]);
+  assert.deepEqual(await chosen({ model: 'z-image turbo' }), ['z-image-turbo', []]);
+  const no = (args, why) => assert.throws(() => image.execute({ prompt: 'x', ...args }), why);
+  no({ styles: ['Oil'] }, /no style "Oil".*"Pixel"/);
+  no({ styles: ['Pixel', 'Ink: soft'] }, /different models/);
+  no({ model: 'Z-Image Turbo', styles: ['Pixel'] }, /cannot use those styles/);
+  no({ model: 'Z-Image Turbo', images: ['a'] }, /words only/);
 });

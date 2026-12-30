@@ -7,7 +7,7 @@ window.__ModuleLoader__.load({
 
     const NS = 'easy-model';
     // This client half's version; test/updates.test.mjs keeps it equal to package.json.
-    const VERSION = '0.2.0';
+    const VERSION = '0.3.0';
     let About = null;
     const PANEL_ID = 'easy-model';
     const BASE = '/__dsh_easy_model';
@@ -56,11 +56,36 @@ window.__ModuleLoader__.load({
 .em .em-chips button{border:1px solid ${C.border};border-radius:8px;padding:5px 7px;color:${C.muted};display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px}
 .em .em-chips button:hover{background:${C.hover}}
 .em .em-chips button[aria-pressed=true]{border-color:${C.brand};color:${C.primary}}
+.em .em-chips button>span{overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.em input[type=range]{padding:0;border:0;background:none;accent-color:${C.brand};flex:1;min-width:60px}
+.em-lora{display:flex;align-items:center;gap:8px;font-size:12.5px;color:${C.muted}}
+.em-lora>b{font-weight:500;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.em-lora>output{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.em .em-field textarea.is-short{min-height:58px}
+.em-tabs{margin-bottom:18px;max-width:420px}
+.em-find{display:flex;gap:8px;margin-bottom:12px}
+.em-find input{flex:1;min-width:0}
+.em-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:10px}
+.em-filters .em-seg button{font-size:13px;padding:4px 12px;white-space:nowrap}
+.em-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;margin-top:16px}
+.em .em-found{text-align:left;border-radius:12px;overflow:hidden;background:${C.layer2};display:flex;flex-direction:column}
+.em .em-found:hover{background:${C.hover}}
+.em-cover{aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;color:${C.faint};background:rgba(127,127,127,.1);overflow:hidden}
+.em-cover img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;display:block}
+.em-found>div:last-child{padding:9px 11px 11px;min-width:0}
+.em-found b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;overflow-wrap:anywhere}
+.em-repo{display:grid;grid-template-columns:200px minmax(0,1fr);gap:18px;margin:14px 0 18px}
+.em-repo .em-cover{border-radius:12px;aspect-ratio:1}
+.em-repo h2{font-size:16px;margin:0 0 4px;overflow-wrap:anywhere}
+.em-file{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid ${C.border}}
+.em-file>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.em-sub{font-size:13px;font-weight:600;margin:22px 0 10px}
 .em-shape{border:1.5px solid currentColor;border-radius:2px;display:inline-block}
 .em .em-go{background:${C.brand};color:${C.onBrand};font-weight:600;border-radius:10px;padding:10px 14px;text-align:center}
 .em .em-btn{border:1px solid ${C.border};border-radius:8px;padding:5px 12px;white-space:nowrap}
 .em .em-btn:hover:not(:disabled){background:${C.hover}}
-.em .em-btn.is-main{background:${C.brand};border-color:${C.brand};color:${C.onBrand};font-weight:600}
+.em .em-btn.is-main,.em .em-btn.is-main:hover:not(:disabled){background:${C.brand};border-color:${C.brand};color:${C.onBrand};font-weight:600}
+.em :is(.em-go,.em-btn.is-main):hover:not(:disabled){opacity:.86}
 .em .em-link{color:${C.muted};font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
 .em-note{color:${C.faint};font-size:12.5px}
 .em-err{color:${C.error};font-size:12.5px;overflow-wrap:anywhere}
@@ -100,7 +125,7 @@ window.__ModuleLoader__.load({
 .em .em-acts button{text-align:left}
 .em-chat{display:flex;flex-wrap:wrap;gap:10px;padding:6px 0 10px}
 .em-chat :is(img,video){max-width:100%;max-height:460px;border-radius:12px;display:block}
-@media (max-width:820px){.em-body{grid-template-columns:1fr;overflow:auto}.em-side{border-right:0;border-bottom:1px solid ${C.border};overflow:visible}.em-main{overflow:visible}.em-machine{display:none}.em-view{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.em-view-info{max-height:44vh}}
+@media (max-width:820px){.em-repo{grid-template-columns:1fr}.em-repo .em-cover{display:none}.em-body{grid-template-columns:1fr;overflow:auto}.em-side{border-right:0;border-bottom:1px solid ${C.border};overflow:visible}.em-main{overflow:visible}.em-machine{display:none}.em-view{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto}.em-view-info{max-height:44vh}}
 @media (prefers-reduced-motion:reduce){.em-bar i{transition:none}}
 `;
 
@@ -111,7 +136,8 @@ window.__ModuleLoader__.load({
         promptEdit: 'What to change in the picture, and what to keep…',
         refsImage: 'Pictures to edit or draw from', refVideo: 'First frame (optional)', addPicture: 'Add a picture', removePicture: 'Remove this picture',
         ratio: 'Shape', ratioRef: 'Shape: close to the first frame works best', size: 'Size', small: 'Small, fast', standard: 'Standard', large: 'Large, slow', count: 'How many', seconds: 'Length', sec: '{n} s',
-        model: 'Model', more: 'Seed and steps', less: 'Hide seed and steps', seed: 'Seed (empty for random)', steps: 'Steps',
+        model: 'Model', more: 'More settings', less: 'Fewer settings', seed: 'Seed (empty for random)', steps: 'Steps', cfg: 'How closely to follow the words (CFG)', negative: 'What to avoid (negative prompt)', negativeOff: 'It counts only while CFG is above 1.',
+        strength: 'Strength of {name}', addTrigger: 'Add its trigger word: {word}',
         make: 'Make it', makeAbout: 'Make it, {about}', about: 'about {time}', estimate: 'an estimated {time}', atMost: '{time} at most', min: '{n} min', secs: '{n} s',
         needModel: 'Install a model to start. It then works offline, with nothing sent anywhere.',
         emptyTitle: 'Nothing made yet', empty: 'Describe something on the left. What you make shows up here.',
@@ -121,11 +147,20 @@ window.__ModuleLoader__.load({
         took: 'took {time}', seedIs: 'seed {n}', install: 'Install ({size})', resume: 'Continue ({size} left)', uninstall: 'Uninstall', uninstallSure: 'Click again to uninstall', installed: 'Installed', waiting: 'Waiting for the download before it',
         fetching: '{here} of {total}', left: '{time} left', verify: 'Checking the file', retry: 'Try again', source: 'Download from', modelscope: 'ModelScope', huggingface: 'Hugging Face',
         sourceNote: 'If one fails, the other is tried. Every file is checked against its known checksum.', installSure: 'Click again to install anyway',
-        fitPick: 'Recommended', fit_good: 'Runs well', fit_slow: 'Runs, slowly', fit_no: 'Too much for this Mac', sample_image: 'A 1024×1024 picture: {about}', sample_video: 'A 2 second clip at 832×480: {about}', needs: 'uses up to {n} GB of memory',
+        fitPick: 'Recommended', fit_good: 'Runs well', fit_slow: 'Runs, slowly', fit_no: 'Too much for this Mac', sample_image: 'A {size} picture: {about}', sample_video: 'A 2 second clip at {size}: {about}', sampleLater: 'How long it takes shows after the first picture', needs: 'uses up to {n} GB of memory',
         whyMemory: 'It needs {n} GB for itself, and macOS and your apps need several more.', whyTight: 'It nearly fills this Mac\'s memory. Close other large apps while it works.', whyDisk: 'Free up another {size} on the disk first.',
-        cores: '{n} GPU cores', tally_good: '{n} of the models run well here', tally_slow: '{n} would be slow', tally_no: '{n} are too much for it', comma: ', ',
+        cores: '{n} GPU cores', tally_good: '{n} of the models run well here', tally_slow: '{n} would be slow', tally_no: '{n} are too much for it', comma: ', ', listComma: ', ',
         free: '{n} GB free on disk', memory: '{n} GB memory', aboutKlein: 'Draws and edits, in four steps.', aboutZ: 'More photographic, better at Chinese text in the picture. Draws from words only.', aboutWan: 'Clips of one to five seconds from words or a first frame. No sound.',
         platform: 'Local Studio runs on Macs with Apple silicon.', chip: 'Local Studio needs a Mac with Apple silicon.', macos: 'Local Studio needs macOS 26 or later.', disk: 'Not enough disk space', offline: 'Cannot reach Harness', license: 'License', gone: 'This one was deleted.',
+        tabPicks: 'Picks', tabCommunity: 'Community', tabMine: 'Added by me', lora: 'LoRA', whole: 'Model', find: 'Search', findHint: 'A style, a subject… or paste a link',
+        findNote: 'What you search for goes to {site}. Every file is read before it is downloaded, to be sure a model here can use it.', finding: 'Searching…', foundNone: 'Nothing found. Try other words, or the other site.', downloads: '{n} downloads',
+        backToFound: 'Back to the results', reading: 'Reading what its files are…', page: 'Its page', trigger: 'Trigger word: {word}', filesNone: 'There are no .safetensors or .gguf files to choose from.', filesMore: 'and {n} larger files, not shown',
+        addFile: 'Add ({size})', haveFile: 'Added', forOther: 'Made for {name}, which this plugin does not run', notWhole: 'Not a LoRA or a complete model', rough: 'This file was compressed badly and its colours come out wrong. Pick another version.', unread: 'Could not be read just now', unreadWhy: 'Could not reach the server {site} keeps its files on. Try again in a while, or look for it on the other site.', isLora: 'LoRA for {family}', isModel: '{family} model',
+        addTitle: 'Add your own', addHint: 'A link, or the path of a file on this Mac', addGo: 'Add', pickFile: 'Choose a file…', picking: 'Waiting for the file you choose…', addNote: 'LoRAs and models for {families}, as .safetensors or .gguf. A file on the same disk is cloned: it takes no extra space.',
+        mineNone: 'Nothing added yet. Find something under Community, or add a file you have.', aboutAdded: '{family} model you added.', loraNeeds: 'Works with {family}, which is not installed yet.', loraFor: 'For {family}', copying: 'Copying the file', removeLora: 'Remove', removeLoraSure: 'Click again to remove',
+        err_locked: 'Its owner asks people to sign in or agree to terms first. Download it on its page, then add the file here.', err_slowdown: 'The site asks to slow down. Try again in a minute.', err_network: 'Could not reach the site. Try again, or use the other one.', err_missing: 'There is nothing at that address.',
+        err_unfit: 'No model here can use that file.', err_format: 'It has to be a .safetensors or .gguf file.', err_weights: 'That file is damaged, or is something else.', err_link: 'That is neither a link nor the path of a file.', err_disk: 'Not enough disk space', err_using: 'It is working right now. Wait for it to finish.', err_gone: 'The file is no longer in the model folder. Remove it here and add it again.',
+        err_download: 'The download was cut off. Try again to carry on from where it stopped.', err_checksum: 'What arrived is not the file it should be. Try again to fetch it afresh.',
         dropType: 'Use a PNG, JPEG or WebP picture', noSound: 'No sound', modelNoRefs: '{name} draws from words only. Install FLUX.2 Klein to edit pictures.',
       },
       zh: {
@@ -134,7 +169,8 @@ window.__ModuleLoader__.load({
         promptEdit: '要改哪里，哪些保持不变…',
         refsImage: '参考图（改图或照着画）', refVideo: '首帧图（可选）', addPicture: '添加图片', removePicture: '移除这张图',
         ratio: '画幅', ratioRef: '画幅（和首帧接近时效果最好）', size: '尺寸', small: '小，快', standard: '标准', large: '大，慢', count: '张数', seconds: '时长', sec: '{n} 秒',
-        model: '模型', more: '种子和步数', less: '收起种子和步数', seed: '种子（留空随机）', steps: '步数',
+        model: '模型', more: '更多设置', less: '收起设置', seed: '种子（留空随机）', steps: '步数', cfg: '贴合描述的程度（CFG）', negative: '不想出现的东西（反向提示词）', negativeOff: 'CFG 大于 1 时才起作用。',
+        strength: '{name} 的强度', addTrigger: '加上触发词：{word}',
         make: '生成', makeAbout: '生成，{about}', about: '约 {time}', estimate: '估计 {time}', atMost: '最多 {time}', min: '{n} 分钟', secs: '{n} 秒',
         needModel: '先装一个模型。装好后断网也能用，内容不会发到任何地方。',
         emptyTitle: '还没有作品', empty: '在左边写一句描述，做好的作品会出现在这里。',
@@ -144,11 +180,20 @@ window.__ModuleLoader__.load({
         took: '用时 {time}', seedIs: '种子 {n}', install: '安装（{size}）', resume: '继续下载（还差 {size}）', uninstall: '卸载', uninstallSure: '再点一次卸载', installed: '已安装', waiting: '等前一个下载完',
         fetching: '{here} / {total}', left: '还要 {time}', verify: '正在校验文件', retry: '重试', source: '下载来源', modelscope: '魔搭', huggingface: 'Hugging Face',
         sourceNote: '一个来源失败会自动换另一个。每个文件都会核对校验和。', installSure: '再点一次，仍要安装',
-        fitPick: '推荐', fit_good: '流畅', fit_slow: '能跑但慢', fit_no: '跑不动', sample_image: '画一张 1024×1024 {about}', sample_video: '做 2 秒 832×480 视频{about}', needs: '运行时最多占 {n} GB 内存',
+        fitPick: '推荐', fit_good: '流畅', fit_slow: '能跑但慢', fit_no: '跑不动', sample_image: '画一张 {size} {about}', sample_video: '做 2 秒 {size} 视频{about}', sampleLater: '画过一次后显示用时', needs: '运行时最多占 {n} GB 内存',
         whyMemory: '它自己就要 {n} GB 内存，系统和其他应用还要几 GB，这台不够。', whyTight: '它会占掉这台 Mac 的大部分内存，生成时最好关掉其他大应用。', whyDisk: '磁盘还要再腾出 {size}。',
-        cores: '{n} 核 GPU', tally_good: '{n} 个模型能流畅跑', tally_slow: '{n} 个能跑但慢', tally_no: '{n} 个跑不动', comma: '，',
+        cores: '{n} 核 GPU', tally_good: '{n} 个模型能流畅跑', tally_slow: '{n} 个能跑但慢', tally_no: '{n} 个跑不动', comma: '，', listComma: '、',
         free: '磁盘剩余 {n} GB', memory: '{n} GB 内存', aboutKlein: '能画也能改图，4 步出图。', aboutZ: '照片感更强，图里的中文更准。只能用文字画，不能改图。', aboutWan: '用文字或一张首帧图生成 1 到 5 秒的视频，没有声音。',
         platform: '本地创作只支持 Apple 芯片的 Mac。', chip: '本地创作需要 Apple 芯片的 Mac。', macos: '本地创作需要 macOS 26 或更高版本。', disk: '磁盘空间不够', offline: '连不上 Harness', license: '许可', gone: '这个作品已经删除。',
+        tabPicks: '推荐', tabCommunity: '社区', tabMine: '我添加的', lora: 'LoRA', whole: '模型', find: '搜索', findHint: '风格、题材……也可以粘贴链接',
+        findNote: '搜索词会发给{site}。下载前会先读文件头，确认这里的模型用得了。', finding: '正在搜索…', foundNone: '没找到。换个词，或者换另一个网站试试。', downloads: '{n} 次下载',
+        backToFound: '回到搜索结果', reading: '正在看里面有哪些文件…', page: '原网页', trigger: '触发词：{word}', filesNone: '这里没有可选的 .safetensors 或 .gguf 文件。', filesMore: '还有 {n} 个更大的文件没有列出',
+        addFile: '添加（{size}）', haveFile: '已添加', forOther: '是给 {name} 用的，这里跑不了', notWhole: '不是 LoRA，也不是完整的模型', rough: '这个文件压缩得不好，画出来会明显偏色，建议换一个版本。', unread: '这次没读出来', unreadWhy: '连不上{site}存放文件的服务器。过一会儿再试，或者去另一个网站找。', isLora: '{family} 的 LoRA', isModel: '{family} 模型',
+        addTitle: '添加自己的', addHint: '粘贴链接，或这台 Mac 上的文件路径', addGo: '添加', pickFile: '选择文件…', picking: '等你选文件…', addNote: '支持 {families} 的 LoRA 和模型，格式是 .safetensors 或 .gguf。同一个磁盘上的文件用克隆的方式加进来，不多占空间。',
+        mineNone: '还没有添加过。去「社区」里找，或者把已有的文件加进来。', aboutAdded: '你添加的 {family} 模型。', loraNeeds: '要配合 {family} 使用，还没安装。', loraFor: '配合 {family} 使用', copying: '正在复制文件', removeLora: '移除', removeLoraSure: '再点一次移除',
+        err_locked: '作者要求先登录或同意条款。请在原网页下载，再把文件加进来。', err_slowdown: '网站提示请求太频繁，过一分钟再试。', err_network: '连不上这个网站。再试一次，或者换另一个。', err_missing: '这个地址没有东西。',
+        err_unfit: '这里的模型都用不了这个文件。', err_format: '只支持 .safetensors 和 .gguf 文件。', err_weights: '文件损坏，或者不是模型文件。', err_link: '这不是链接，也不是文件路径。', err_disk: '磁盘空间不够', err_using: '它正在工作，等做完再试。', err_gone: '模型文件夹里已经没有这个文件了。请先在这里移除，再重新添加。',
+        err_download: '下载断了。点重试会从断开的地方接着下。', err_checksum: '下载到的内容不对。点重试会重新下载。',
         dropType: '请用 PNG、JPEG 或 WebP 图片', noSound: '无声', modelNoRefs: '{name} 只能用文字画。要改图请安装 FLUX.2 Klein。',
       },
     };
@@ -160,9 +205,12 @@ window.__ModuleLoader__.load({
     async function api(path, body) {
       const res = await fetch(`${BASE}/${path}`, body === undefined ? undefined : { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const reply = await res.json();
-      if (!res.ok) throw Object.assign(new Error(reply.message ?? `HTTP ${res.status}`), { code: reply.code });
+      if (!res.ok) throw Object.assign(new Error(reply.message ?? `HTTP ${res.status}`), { code: reply.code, what: reply.what });
       return reply;
     }
+    /** What went wrong, in the user's language when the Host gave it a name. */
+    const CUT_OFF = new Set(['stalled', 'short', 'http']);
+    const wrong = (t, e) => (e.what ? t('forOther', { name: e.what }) : DICTIONARY.en[`err_${e.code}`] ? t(`err_${e.code}`) : CUT_OFF.has(e.code) ? `${t('err_download')} (${e.message})` : e.message);
     const fileUrl = (it) => `${BASE}/file/${it.id}`;
 
     /** One poll shared by everything on the page that shows the studio: quick while something is going on. */
@@ -177,7 +225,7 @@ window.__ModuleLoader__.load({
       }
       for (const fn of store.listeners) fn();
       if (store.listeners.size === 0) return;
-      const busy = store.state?.items.some(isLive) || store.state?.models.some((m) => ['waiting', 'running'].includes(m.install?.status));
+      const busy = store.state?.items.some(isLive) || [...(store.state?.models ?? []), ...(store.state?.loras ?? [])].some((m) => ['waiting', 'running'].includes(m.install?.status));
       clearTimeout(store.timer);
       store.timer = setTimeout(refresh, document.hidden ? 5000 : busy ? 800 : 4000);
     }
@@ -200,7 +248,7 @@ window.__ModuleLoader__.load({
     const gb = (bytes) => (bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
     const timeText = (t, s) => (s >= 90 ? t('min', { n: Math.round(s / 60) }) : t('secs', { n: Math.max(1, Math.round(s)) }));
     /** How long a plan should take at the pace the Host worked out for this Mac (lib/fit.mjs); 0 when it cannot tell. */
-    const guess = (pace, { area, frames = 1, steps, refs = 0, count = 1 }) => (pace ? pace.load + pace.unit * (area / 1e6) * frames * steps * (1 + (pace.perRef ?? 0) * refs) * count : 0);
+    const guess = (pace, { area, frames = 1, steps, cfg = 1, refs = 0, count = 1 }) => (pace ? pace.load + pace.unit * (area / 1e6) * frames * steps * (cfg > 1 ? 2 : 1) * (1 + (pace.perRef ?? 0) * refs) * count : 0);
     const about = (t, pace, seconds) => t(pace.atMost ? 'atMost' : pace.measured ? 'about' : 'estimate', { time: timeText(t, seconds) });
     function stageText(t, it) {
       if (it.stopping) return t('stopping');
@@ -241,8 +289,21 @@ window.__ModuleLoader__.load({
       return h('button', { type: 'button', className, style: asked ? { color: C.error } : undefined, onClick: () => (asked ? onSure() : setAsked(true)) }, asked ? sure : label);
     }
 
+    /** A download or copy under way, or why it stopped. */
+    function Going({ t, thing }) {
+      const { install } = thing;
+      if (!install) return null;
+      if (install.error) return h('div', { className: 'em-err', role: 'alert' }, wrong(t, install.error));
+      const left = thing.total - thing.here;
+      return h(React.Fragment, null, h(Bar, { value: thing.here / thing.total }),
+        h('div', { className: 'em-note' }, install.status === 'waiting' ? t('waiting') : install.phase === 'verify' ? t('verify') : install.phase === 'copy' ? t('copying')
+          : [t('fetching', { here: gb(thing.here), total: gb(thing.total) }), install.rate > 0 ? `${gb(install.rate)}/s` : null, install.rate > 0 ? t('left', { time: timeText(t, left / install.rate) }) : null].filter(Boolean).join(' · ')));
+    }
+    const License = ({ t, page, license }) => (page ? h('a', { href: page, target: '_blank', rel: 'noreferrer', style: { color: 'inherit' } }, license ? `${t('license')} ${license}` : t('page')) : null);
+    const familyName = (state, id) => state.families.find((f) => f.id === id)?.name ?? id;
+
     const ABOUT_KEYS = { 'flux2-klein-4b': 'aboutKlein', 'z-image-turbo': 'aboutZ', 'wan22-5b': 'aboutWan' };
-    function ModelCard({ t, model, act }) {
+    function ModelCard({ t, model, act, family = '' }) {
       const { install } = model;
       const going = install && install.status !== 'failed';
       const left = model.total - model.here;
@@ -260,16 +321,180 @@ window.__ModuleLoader__.load({
               : fit.verdict === 'no'
                 ? h(SureButton, { className: 'em-btn', label, sure: t('installSure'), onSure: start })
                 : h('button', { type: 'button', className: `em-btn${fit.verdict === 'good' ? ' is-main' : ''}`, disabled: fit.short > 0, onClick: start }, label)),
-        h('div', { className: 'em-note' }, t(ABOUT_KEYS[model.id] ?? 'model'), ' ', h('a', { href: model.page, target: '_blank', rel: 'noreferrer', style: { color: 'inherit' } }, `${t('license')} ${model.license}`)),
-        h('div', { className: 'em-note', 'data-em-fit': fit.verdict }, [fit.pace && fit.verdict !== 'no' ? t(`sample_${model.kind}`, { about: about(t, fit.pace, fit.seconds) }) : null, t('needs', { n: gib(fit.memory) })].filter(Boolean).join(' · ')),
+        h('div', { className: 'em-note' }, model.added ? t('aboutAdded', { family }) : t(ABOUT_KEYS[model.id] ?? 'model'), ' ', h(License, { t, page: model.page, license: model.license })),
+        h('div', { className: 'em-note', 'data-em-fit': fit.verdict }, [fit.verdict === 'no' ? null : fit.pace ? t(`sample_${model.kind}`, { size: `${fit.sample.width}×${fit.sample.height}`, about: about(t, fit.pace, fit.seconds) }) : model.added ? t('sampleLater') : null, t('needs', { n: gib(fit.memory) })].filter(Boolean).join(' · ')),
         fit.why.includes('memory') ? h('div', { className: 'em-err' }, t('whyMemory', { n: gib(fit.memory) })) : fit.why.includes('tight') ? h('div', { className: 'em-note' }, t('whyTight')) : null,
+        model.rough ? h('div', { className: 'em-err' }, t('rough')) : null,
         fit.short > 0 && !model.ready && !going ? h('div', { className: 'em-err' }, t('whyDisk', { size: gb(fit.short) })) : null,
-        going
-          ? h(React.Fragment, null, h(Bar, { value: model.here / model.total }),
-              h('div', { className: 'em-note' }, install.status === 'waiting' ? t('waiting') : install.phase === 'verify' ? t('verify')
-                : [t('fetching', { here: gb(model.here), total: gb(model.total) }), install.rate > 0 ? `${gb(install.rate)}/s` : null, install.rate > 0 ? t('left', { time: timeText(t, left / install.rate) }) : null].filter(Boolean).join(' · ')))
-          : null,
-        install?.error ? h('div', { className: 'em-err', role: 'alert' }, install.error.code === 'disk' ? t('disk') : install.error.message) : null);
+        h(Going, { t, thing: model }));
+    }
+
+    function LoraCard({ t, lora, state, act }) {
+      const { install } = lora;
+      const going = install && install.status !== 'failed';
+      const family = familyName(state, lora.family);
+      const usable = state.models.some((m) => m.family === lora.family && m.ready);
+      return h('div', { className: 'em-model', 'data-em-lora': lora.id },
+        h('div', { className: 'em-row' },
+          h('div', { className: 'em-grow' }, h('b', { style: { overflowWrap: 'anywhere' } }, lora.name), h('span', { className: 'em-note' }, `  ${t('lora')} · ${gb(lora.total)}`)),
+          going
+            ? h('button', { type: 'button', className: 'em-btn', onClick: () => act('install/cancel', { model: lora.id }) }, t('cancel'))
+            : h(React.Fragment, null,
+                lora.ready ? null : h('button', { type: 'button', className: 'em-btn is-main', onClick: () => act('install', { model: lora.id }) }, install ? t('retry') : lora.here > 0 ? t('resume', { size: gb(lora.total - lora.here) }) : t('install', { size: gb(lora.total) })),
+                h(SureButton, { className: 'em-btn', label: t('removeLora'), sure: t('removeLoraSure'), onSure: () => act('uninstall', { model: lora.id }) }))),
+        h('div', { className: 'em-note' }, [t(usable ? 'loraFor' : 'loraNeeds', { family }), lora.trigger ? t('trigger', { word: lora.trigger }) : null].filter(Boolean).join(' · '), ' ', h(License, { t, page: lora.page, license: lora.license })),
+        h(Going, { t, thing: lora }));
+    }
+
+    // --- finding and adding -----------------------------------------------------------------------
+
+    function Cover({ hub, repo }) {
+      const [bad, setBad] = useState(false);
+      return h('div', { className: 'em-cover' }, bad ? h(Glyph, { size: 26 }) : h('img', { src: `${BASE}/cover/${hub}/${repo}`, alt: '', loading: 'lazy', onError: () => setBad(true) }));
+    }
+    const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${Math.round(n / 1e3)}k` : String(n));
+
+    /** One repository: what it is, and which of its files can be used here. */
+    function Repo({ t, at, state, onBack, onAdded }) {
+      const [found, setFound] = useState(null);
+      const [error, setError] = useState('');
+      const [adding, setAdding] = useState('');
+      const load = () => {
+        let on = true;
+        setError('');
+        api('look', { hub: at.hub, repo: at.repo }).then((r) => on && setFound(r), (e) => on && setError(wrong(t, e)));
+        return () => (on = false);
+      };
+      useEffect(load, [at.hub, at.repo]);
+      const add = async (file) => {
+        setAdding(file);
+        setError('');
+        try {
+          await api('add', { hub: at.hub, repo: at.repo, file });
+          await refresh();
+          onAdded();
+        } catch (e) {
+          setError(wrong(t, e));
+          setAdding('');
+        }
+      };
+      const usable = (f) => f.role && f.family;
+      const files = found ? [...found.files].sort((a, b) => (b.path === at.file) - (a.path === at.file) || Boolean(usable(b)) - Boolean(usable(a)) || Boolean(a.rough) - Boolean(b.rough)) : [];
+      const says = (f) => (usable(f) ? t(f.role === 'lora' ? 'isLora' : 'isModel', { family: familyName(state, f.family) }) : f.name ? t('forOther', { name: f.name }) : t(f.unread === 'network' ? 'unread' : f.unread ? 'err_weights' : 'notWhole'));
+      const here = (f) => f.have && [...state.models, ...state.loras].some((x) => x.id === f.have);
+      return h('div', { 'data-em-repo': at.repo },
+        h('button', { type: 'button', className: 'em-link', onClick: onBack }, t('backToFound')),
+        h('div', { className: 'em-repo' }, h(Cover, at),
+          h('div', null, h('h2', null, found?.title ?? at.repo.split('/')[1]), h('div', { className: 'em-note' }, at.repo),
+            h('div', { className: 'em-note', style: { marginTop: 8 } }, h(License, { t, page: found?.page ?? '', license: found?.license })),
+            found?.trigger ? h('div', { style: { marginTop: 8 } }, t('trigger', { word: found.trigger })) : null)),
+        error ? h('div', { className: 'em-err', role: 'alert', style: { marginBottom: 10 } }, error, ' ', found ? null : h('button', { type: 'button', className: 'em-link', onClick: load }, t('retry'))) : null,
+        found?.files.some((f) => f.unread === 'network') ? h('div', { className: 'em-err', role: 'alert', style: { marginBottom: 10 } }, t('unreadWhy', { site: t(at.hub) }), ' ', h('button', { type: 'button', className: 'em-link', onClick: () => { setFound(null); load(); } }, t('retry'))) : null,
+        !found ? (error ? null : h('div', { className: 'em-note', role: 'status' }, t('reading')))
+          : files.length === 0 ? h('div', { className: 'em-note' }, t('filesNone'))
+            : files.map((f) => h('div', { key: f.path, className: 'em-file', 'data-em-file': f.path }, h('div', null, f.path, h('div', { className: 'em-note' }, `${gb(f.bytes)} · ${says(f)}`), f.rough ? h('div', { className: 'em-err' }, t('rough')) : null),
+                here(f) ? h('span', { className: 'em-note' }, t('haveFile')) : usable(f) ? h('button', { type: 'button', className: 'em-btn is-main', disabled: adding !== '', onClick: () => void add(f.path) }, t('addFile', { size: gb(f.bytes) })) : null)),
+        found?.more > 0 ? h('div', { className: 'em-note' }, t('filesMore', { n: found.more })) : null);
+    }
+
+    /** Searches outlive the page, as the form does. */
+    const seek = { hub: '', role: 'lora', family: '', query: '', asked: '', found: null };
+    function Community({ t, state, onAt, onAdded }) {
+      const [, bump] = useState(0);
+      const [error, setError] = useState('');
+      const [busy, setBusy] = useState(false);
+      const turn = useRef(0);
+      seek.hub ||= state.source;
+      seek.family ||= (state.models.find((m) => m.ready) ?? state.models.find((m) => m.pick) ?? state.models[0]).family;
+      const go = async (change = {}) => {
+        Object.assign(seek, change);
+        bump((n) => n + 1);
+        const mine = ++turn.current;
+        const query = seek.query.trim();
+        setError('');
+        setBusy(true);
+        try {
+          if (/^(https?:|file:|~?\/)|huggingface\.co|modelscope\./i.test(query)) {
+            const { at } = await api('open', { text: query });
+            if (mine === turn.current) seek.query = '';
+            if (at) onAt(at);
+            else onAdded();
+          } else {
+            const { found } = await api('search', { hub: seek.hub, family: seek.family, role: seek.role, query });
+            if (mine === turn.current) Object.assign(seek, { found, asked: query });
+          }
+        } catch (e) {
+          if (mine === turn.current) {
+            seek.found = null;
+            setError(wrong(t, e));
+          }
+        }
+        if (mine === turn.current) setBusy(false);
+      };
+      useEffect(() => {
+        if (!seek.found) void go();
+        return () => void turn.current++;
+      }, []);
+      const seg = (label, key, options) => h('div', { className: 'em-seg', role: 'group', 'aria-label': label }, options.map((o) => h('button', { key: o.id, type: 'button', 'aria-pressed': seek[key] === o.id, onClick: () => void go({ [key]: o.id }) }, o.label)));
+      return h('div', { 'data-em-community': true },
+        h('form', { className: 'em-find', onSubmit: (e) => { e.preventDefault(); void go(); } },
+          h('input', { value: seek.query, placeholder: t('findHint'), 'aria-label': t('find'), onChange: (e) => { seek.query = e.target.value; bump((n) => n + 1); } }), h('button', { type: 'submit', className: 'em-btn is-main' }, t('find'))),
+        h('div', { className: 'em-filters' },
+          seg(t('lora'), 'role', [{ id: 'lora', label: t('lora') }, { id: 'model', label: t('whole') }]),
+          seg(t('source'), 'hub', ['modelscope', 'huggingface'].map((id) => ({ id, label: t(id) }))),
+          h('div', { className: 'em-chips' }, state.families.map((f) => h('button', { key: f.id, type: 'button', 'aria-pressed': f.id === seek.family, onClick: () => void go({ family: f.id }) }, f.name)))),
+        h('div', { className: 'em-note' }, t('findNote', { site: t(seek.hub) })),
+        error ? h('div', { className: 'em-err', role: 'alert', style: { marginTop: 14 } }, error) : null,
+        busy ? h('div', { className: 'em-note', role: 'status', style: { marginTop: 14 } }, t('finding')) : null,
+        seek.found && !busy ? (seek.found.length === 0 ? h('div', { className: 'em-empty' }, t('foundNone'))
+          : h('div', { className: 'em-shelf' }, seek.found.map((m) => h('button', { key: `${m.hub}/${m.repo}`, type: 'button', className: 'em-found', 'data-em-found': m.repo, title: m.repo, onClick: () => onAt({ hub: m.hub, repo: m.repo, file: '' }) },
+              h(Cover, { hub: m.hub, repo: m.repo }), h('div', null, h('b', null, m.title), h('div', { className: 'em-note' }, [t('downloads', { n: count(m.downloads) }), m.license].filter(Boolean).join(' · ')))))) ) : null);
+    }
+
+    function Mine({ t, state, act, onAt }) {
+      const [text, setText] = useState('');
+      const [busy, setBusy] = useState('');
+      const [error, setError] = useState('');
+      const run = async (path, body) => {
+        setBusy(path);
+        setError('');
+        try {
+          const { at } = await api(path, body);
+          if (at) onAt(at);
+          else setText('');
+        } catch (e) {
+          setError(wrong(t, e));
+        }
+        setBusy('');
+        void refresh();
+      };
+      const models = state.models.filter((m) => m.added);
+      return h('div', { 'data-em-mine': true },
+        models.length + state.loras.length === 0 ? h('div', { className: 'em-note', style: { marginBottom: 18 } }, t('mineNone')) : null,
+        models.map((m) => h(ModelCard, { key: m.id, t, model: m, act, family: familyName(state, m.family) })),
+        state.loras.map((l) => h(LoraCard, { key: l.id, t, lora: l, state, act })),
+        h('div', { className: 'em-sub' }, t('addTitle')),
+        h('form', { className: 'em-find', onSubmit: (e) => { e.preventDefault(); if (text.trim() !== '' && !busy) void run('open', { text }); } },
+          h('input', { value: text, placeholder: t('addHint'), 'aria-label': t('addHint'), onChange: (e) => setText(e.target.value) }),
+          h('button', { type: 'submit', className: 'em-btn is-main', disabled: text.trim() === '' || busy !== '' }, t('addGo')),
+          h('button', { type: 'button', className: 'em-btn', disabled: busy !== '', onClick: () => void run('pick', {}) }, t('pickFile'))),
+        busy === 'pick' ? h('div', { className: 'em-note', role: 'status' }, t('picking')) : null,
+        error ? h('div', { className: 'em-err', role: 'alert' }, error) : null,
+        h('div', { className: 'em-note' }, t('addNote', { families: state.families.map((f) => f.name).join(t('listComma')) })));
+    }
+
+    /** The LoRAs the chosen model can take: which are on, how strongly, and the words that wake them. */
+    function Loras({ t, loras, form, set }) {
+      const on = loras.filter((l) => form.loras[l.id] !== undefined);
+      const put = (id, weight) => set((f) => ({ loras: Object.fromEntries(Object.entries({ ...f.loras, [id]: weight }).filter(([, w]) => w !== undefined)) }));
+      return h('div', { className: 'em-field', role: 'group', 'aria-label': t('lora') }, h('span', null, t('lora')),
+        h('div', { className: 'em-chips' }, loras.map((l) => h('button', { key: l.id, type: 'button', title: l.name, 'aria-pressed': form.loras[l.id] !== undefined, onClick: () => put(l.id, form.loras[l.id] === undefined ? 1 : undefined) }, h('span', null, l.name)))),
+        on.map((l) => h(React.Fragment, { key: l.id },
+          h('label', { className: 'em-lora' }, on.length > 1 ? h('b', { title: l.name }, l.name) : null,
+            h('input', { type: 'range', min: 0, max: 2, step: 0.05, value: form.loras[l.id], 'aria-label': t('strength', { name: l.name }), onChange: (e) => put(l.id, Number(e.target.value)) }), h('output', null, form.loras[l.id].toFixed(2))),
+          l.trigger && !form.prompt.toLowerCase().includes(l.trigger.toLowerCase())
+            ? h('div', null, h('button', { type: 'button', className: 'em-link', onClick: () => set((f) => ({ prompt: [f.prompt.trim(), l.trigger].filter(Boolean).join(', ') })) }, t('addTrigger', { word: l.trigger })))
+            : null)));
     }
 
     function Compose({ t, state, form, set, act, onModels }) {
@@ -284,13 +509,15 @@ window.__ModuleLoader__.load({
       const model = ready.find((m) => m.id === form.model[kind]) ?? ready.find((m) => m.maxRefs >= form.refs.length) ?? ready[0];
       const kinds = h('div', { className: 'em-seg' }, ['image', 'video'].map((k) => h('button', { key: k, type: 'button', 'aria-pressed': k === kind, onClick: () => { setError(''); set({ kind: k, refs: form.refs.slice(0, k === 'video' ? 1 : 4) }); } }, t(k))));
       if (!model) {
-        return h('div', { className: 'em-side' }, kinds, h('div', { className: 'em-note' }, t('needModel')), h('div', null, all.map((m) => h(ModelCard, { key: m.id, t, model: m, act }))));
+        return h('div', { className: 'em-side' }, kinds, h('div', { className: 'em-note' }, t('needModel')), h('div', null, all.map((m) => h(ModelCard, { key: m.id, t, model: m, act, family: familyName(state, m.family) }))));
       }
+      const loras = state.loras.filter((l) => l.ready && l.family === model.family);
       const size = kind === 'video' ? form.videoSize : form.imageSize;
-      const area = kind === 'video' ? { small: 640 * 384, standard: 832 * 480, large: 1280 * 704 }[size] : { small: 768 * 768, standard: 1024 * 1024 }[size];
+      const area = kind === 'video' ? { small: 640 * 384, standard: 832 * 480, large: 1280 * 704 }[size] : (model.areas ?? { small: 768 * 768, standard: 1024 * 1024 })[size];
       const steps = model.fixedSteps ? model.steps : Number(form.steps) || model.steps;
+      const cfg = model.cfg ? Number(form.cfg) || model.cfg : 1;
       const { pace } = model.fit;
-      const wait = guess(pace, { area, steps, refs: form.refs.length, ...(kind === 'video' ? { frames: form.seconds * 24 + 1 } : { count: form.count }) });
+      const wait = guess(pace, { area, steps, cfg, refs: form.refs.length, ...(kind === 'video' ? { frames: form.seconds * 24 + 1 } : { count: form.count }) });
 
       const add = async (files) => {
         setError('');
@@ -314,9 +541,9 @@ window.__ModuleLoader__.load({
         setError('');
         setSending(true);
         try {
-          await api('make', { model: model.id, prompt: form.prompt, refs: form.refs, ratio: form.ratio, size, seed: form.seed, ...(kind === 'video' ? { seconds: form.seconds } : { count: form.count, steps }) });
+          await api('make', { model: model.id, prompt: form.prompt, refs: form.refs, ratio: form.ratio, size, seed: form.seed, loras: loras.filter((l) => form.loras[l.id] !== undefined).map((l) => ({ id: l.id, weight: form.loras[l.id] })), ...(model.cfg ? { cfg, negative: form.negative } : {}), ...(kind === 'video' ? { seconds: form.seconds } : { count: form.count, steps }) });
         } catch (e) {
-          setError(e.message);
+          setError(wrong(t, e));
         }
         setSending(false);
         void refresh();
@@ -337,11 +564,14 @@ window.__ModuleLoader__.load({
         kind === 'video'
           ? h(Chips, { label: t('seconds'), value: form.seconds, onChange: (seconds) => set({ seconds }), options: [1, 2, 3, 4, 5].map((n) => ({ id: n, label: t('sec', { n }) })) })
           : h(Chips, { label: t('count'), value: form.count, onChange: (count) => set({ count }), options: [1, 2, 3, 4].map((n) => ({ id: n, label: String(n) })) }),
-        ready.length > 1 ? h(Chips, { label: t('model'), value: model.id, onChange: (id) => set({ model: { ...form.model, [kind]: id } }), options: ready.map((m) => ({ id: m.id, label: m.name })) }) : null,
+        ready.length > 1 ? h(Chips, { label: t('model'), value: model.id, onChange: (id) => set({ model: { ...form.model, [kind]: id }, steps: '', cfg: '' }), options: ready.map((m) => ({ id: m.id, label: h('span', { title: m.name }, m.name) })) }) : null,
+        loras.length > 0 ? h(Loras, { t, loras, form, set }) : null,
         open
           ? h(React.Fragment, null,
               h('label', { className: 'em-field' }, h('span', null, t('seed')), h('input', { inputMode: 'numeric', value: form.seed, onChange: (e) => set({ seed: e.target.value.replace(/\D/g, '').slice(0, 10) }) })),
-              model.fixedSteps ? null : h('label', { className: 'em-field' }, h('span', null, t('steps')), h('input', { type: 'number', min: 1, max: 50, value: form.steps, placeholder: String(model.steps), onChange: (e) => set({ steps: e.target.value }) })))
+              model.fixedSteps ? null : h('label', { className: 'em-field' }, h('span', null, t('steps')), h('input', { type: 'number', min: 1, max: 50, value: form.steps, placeholder: String(model.steps), onChange: (e) => set({ steps: e.target.value }) })),
+              model.cfg ? h('label', { className: 'em-field' }, h('span', null, t('cfg')), h('input', { type: 'number', min: 1, max: 20, step: 0.5, value: form.cfg, placeholder: String(model.cfg), onChange: (e) => set({ cfg: e.target.value }) })) : null,
+              model.cfg ? h('label', { className: 'em-field' }, h('span', null, t('negative')), h('textarea', { className: 'is-short', value: form.negative, disabled: cfg <= 1, onChange: (e) => set({ negative: e.target.value }) }), cfg <= 1 ? h('div', { className: 'em-note' }, t('negativeOff')) : null) : null)
           : null,
         h('button', { type: 'button', className: 'em-go', disabled: !can, onClick: go }, wait > 0 ? t('makeAbout', { about: about(t, pace, wait) }) : t('make')),
         error ? h('div', { className: 'em-err', role: 'alert' }, error) : null,
@@ -371,7 +601,7 @@ window.__ModuleLoader__.load({
         video ? h('span', { className: 'em-tag' }, t('sec', { n: Math.round(item.frames / item.fps) })) : null);
     }
 
-    function Viewer({ t, item, canAnimate, canEdit, onClose, onUse }) {
+    function Viewer({ t, item, modelName, canAnimate, canEdit, onClose, onUse }) {
       const panel = useRef(null);
       useEffect(() => {
         const before = document.activeElement;
@@ -391,6 +621,7 @@ window.__ModuleLoader__.load({
         h('div', { className: 'em-view-info' },
           h('p', null, item.prompt),
           h('div', { className: 'em-note' }, [`${item.width}×${item.height}`, video ? t('sec', { n: (item.frames / item.fps).toFixed(1) }) : null, t('took', { time: timeText(t, (item.doneAt - item.startedAt) / 1000) }), t('seedIs', { n: item.seed })].filter(Boolean).join(' · ')),
+          h('div', { className: 'em-note' }, [modelName, ...(item.loras ?? []).map((l) => `${l.name} ${l.weight}`)].filter(Boolean).join(' · ')),
           h('div', { className: 'em-acts' },
             !video && canAnimate ? button('animate', () => onUse(item, 'video')) : null,
             !video && canEdit ? button('edit', () => onUse(item, 'image')) : null,
@@ -401,7 +632,7 @@ window.__ModuleLoader__.load({
             button('close', onClose))));
     }
 
-    const FORM = { kind: 'image', prompt: '', refs: [], ratio: '1:1', imageSize: 'standard', videoSize: 'standard', count: 1, seconds: 2, seed: '', steps: '', model: {} };
+    const FORM = { kind: 'image', prompt: '', refs: [], ratio: '1:1', imageSize: 'standard', videoSize: 'standard', count: 1, seconds: 2, seed: '', steps: '', cfg: '', negative: '', loras: {}, model: {} };
     /** The form outlives the panel: looking at a conversation and coming back keeps what was typed. */
     let kept = FORM;
 
@@ -410,23 +641,26 @@ window.__ModuleLoader__.load({
       const { state, failed } = useStudio();
       const [form, setForm] = useState(kept);
       const [page, setPage] = useState('studio');
+      const [tab, setTab] = useState('picks');
+      /** The repository being looked into. */
+      const [at, setAt] = useState(null);
       const [opened, setOpened] = useState('');
       const [notice, setNotice] = useState('');
       const set = (change) => setForm((f) => (kept = { ...f, ...(typeof change === 'function' ? change(f) : change) }));
       const act = (path, body) => {
         setNotice('');
-        void api(path, body).catch((e) => setNotice(e.message)).then(refresh);
+        void api(path, body).catch((e) => setNotice(wrong(t, e))).then(refresh);
       };
       const has = (kind, refs) => state?.models.some((m) => m.kind === kind && m.ready && m.maxRefs >= refs);
       /** Start from something made earlier: as the picture to change or set moving, or its words and settings. */
       const use = async (item, as) => {
         setOpened('');
         const ratio = Object.keys(RATIOS).reduce((best, r) => (Math.abs(Math.log((RATIOS[r][0] / RATIOS[r][1]) * (item.height / item.width))) < Math.abs(Math.log((RATIOS[best][0] / RATIOS[best][1]) * (item.height / item.width))) ? r : best), '1:1');
-        if (as === '') return set((f) => ({ kind: item.kind, prompt: item.prompt, refs: item.refs ?? [], ratio, seed: String(item.seed), count: 1, model: { ...f.model, [item.kind]: item.model } }));
+        if (as === '') return set((f) => ({ kind: item.kind, prompt: item.prompt, refs: item.refs ?? [], ratio, seed: String(item.seed), count: 1, steps: String(item.steps), cfg: item.cfg ? String(item.cfg) : '', negative: item.negative ?? '', loras: Object.fromEntries((item.loras ?? []).map((l) => [l.id, l.weight])), model: { ...f.model, [item.kind]: item.model } }));
         try {
           const { name } = await api('ref', { from: item.id });
           const editor = state.models.find((m) => m.kind === as && m.ready && m.maxRefs > 0);
-          set((f) => ({ kind: as, prompt: '', refs: [name], ratio, seed: '', model: { ...f.model, [as]: editor?.id } }));
+          set((f) => ({ kind: as, prompt: '', refs: [name], ratio, seed: '', steps: '', cfg: '', model: { ...f.model, [as]: editor?.id } }));
         } catch (e) {
           setNotice(e.message);
         }
@@ -440,14 +674,24 @@ window.__ModuleLoader__.load({
       if (!state) body = h('div', { className: 'em-empty' }, failed ? t('offline') : '');
       else if (machine?.reason) body = h('div', { className: 'em-empty' }, h('b', null, t(machine.reason)));
       else if (page === 'models') {
-        const tally = (verdict) => state.models.filter((m) => m.fit.verdict === verdict).length;
-        body = h('div', { className: 'em-page' }, h('div', null,
+        const picks = state.models.filter((m) => !m.added);
+        const mine = state.models.length - picks.length + state.loras.length;
+        const tally = (verdict) => picks.filter((m) => m.fit.verdict === verdict).length;
+        const added = () => {
+          setAt(null);
+          setTab('mine');
+        };
+        const tabs = h('div', { className: 'em-seg em-tabs' }, [['picks', t('tabPicks')], ['community', t('tabCommunity')], ['mine', mine > 0 ? `${t('tabMine')} ${mine}` : t('tabMine')]].map(([id, label]) => h('button', { key: id, type: 'button', 'aria-pressed': id === tab, onClick: () => { setAt(null); setTab(id); } }, label)));
+        body = h('div', { className: 'em-page' }, h('div', null, tabs,
+          at ? h(Repo, { key: `${at.hub}/${at.repo}`, t, at, state, onBack: () => setAt(null), onAdded: added })
+            : tab === 'community' ? h(Community, { t, state, onAt: setAt, onAdded: added })
+              : tab === 'mine' ? h(Mine, { t, state, act, onAt: setAt }) : h(React.Fragment, null,
           h('div', { className: 'em-mac', 'data-em-mac': true }, h('b', null, machine.chip),
             h('span', null, [machine.gpuCores ? t('cores', { n: machine.gpuCores }) : null, t('memory', { n: Math.round(machine.memory / 1024 ** 3) }), `macOS ${machine.macOS}`, t('free', { n: Math.round(state.free / 1e9) })].filter(Boolean).join(' · ')),
             h('span', null, ['good', 'slow', 'no'].filter((v) => tally(v) > 0).map((v) => t(`tally_${v}`, { n: tally(v) })).join(t('comma')))),
-          state.models.map((m) => h(ModelCard, { key: m.id, t, model: m, act })),
+          picks.map((m) => h(ModelCard, { key: m.id, t, model: m, act })),
           h('div', { className: 'em-row', style: { marginTop: 18 } }, h('span', null, t('source')), h('div', { className: 'em-seg', style: { width: 240 } }, ['modelscope', 'huggingface'].map((s) => h('button', { key: s, type: 'button', 'aria-pressed': s === state.source, onClick: () => act('source', { source: s }) }, t(s))))),
-          h('div', { className: 'em-note', style: { marginTop: 8 } }, t('sourceNote'))));
+          h('div', { className: 'em-note', style: { marginTop: 8 } }, t('sourceNote')))));
       } else {
         body = h('div', { className: 'em-body' },
           h(Compose, { t, state, form, set, act, onModels: () => setPage('models') }),
@@ -457,7 +701,7 @@ window.__ModuleLoader__.load({
       }
       return h('div', { className: 'em', 'data-em-panel': true }, head,
         notice ? h('div', { className: 'em-err', role: 'alert', style: { padding: '10px 20px 0' } }, notice) : null, body,
-        item && item.status === 'done' ? h(Viewer, { key: item.id, t, item, canAnimate: has('video', 1), canEdit: has('image', 1), onClose: () => setOpened(''), onUse: use }) : null);
+        item && item.status === 'done' ? h(Viewer, { key: item.id, t, item, modelName: state.models.find((m) => m.id === item.model)?.name, canAnimate: has('video', 1), canEdit: has('image', 1), onClose: () => setOpened(''), onUse: use }) : null);
     }
 
     // --- in the conversation ----------------------------------------------------------------------
